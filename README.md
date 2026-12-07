@@ -1,138 +1,112 @@
 # BH-VR
 
-Explore black-hole dynamics from NBODY6 simulations in virtual reality on a Meta Quest headset. Watch black-hole motion, select encounters and mergers, follow individual objects or binaries, and inspect the simulation data in Science Mode.
+BH-VR is a virtual reality app for exploring black-hole dynamics in globular cluster simulations on a Meta Quest headset. Watch the black-hole population evolve, revisit individual encounters and mergers in 3D, and inspect the simulation data behind each event. See [Kawashima, McNeill & Lee (2026)](https://arxiv.org/abs/2611.37586) for the scientific background.
 
-**The APK includes a sample dataset. You can start exploring without Unity editor, Python, or your own simulation files.**
+The [released APK](https://github.com/gkawa08/BH-VR/releases) includes a sample dataset ready to explore after installation.
 
-<p align="center">
-  <img src="screenshots/default_video.gif" alt="Black holes moving through the BH-VR scene" width="900">
-</p>
+## Contents
 
-- [Try the bundled sample](#quick-play-with-the-bundled-sample)
-- [Learn the controls](#basic-controls-and-exploration)
-- [Use your own simulation outputs](#use-your-own-nbody6-data)
-- [Edit the app with Unity editor](#edit-and-build-the-unity-project)
-- [Understand Science Mode](#appendix-science-mode)
+- [What can you explore?](#what-can-you-explore)
+- [Quick Play](#quick-play)
+- [Basic controls](#basic-controls)
+- [Installation and useful tools](#installation-and-useful-tools)
+- [Science Mode](#science-mode)
+- [Use your own NBODY6 data](#use-your-own-nbody6-data)
+- [Unity development](#unity-development)
+- [Future extensions](#future-extensions)
+- [Citation](#citation)
+- [Support and contributing](#support-and-contributing)
+
+![Black holes moving through the BH-VR scene](screenshots/default_video.gif)
 
 ## What can you explore?
 
-| View | What to try |
-|---|---|
-| **Black-hole distribution** | Play through the visualized simulation and inspect positions and motions of different mass black-holes across the cluster. |
-| **Three-body encounters** | Select an `EXCHANGE` event to inspect the original binary, incoming interloper, and post-event configuration. `TRANSIENT EXCHANGE` records identify grouped diagnostics that return to the original pair. |
-| **Binary black-hole mergers** | Select a `MERGE` event to inspect the progenitor pair and posterior remnant around a recorded merger event. |
-| **Science Mode** | Compare logged event information and snapshot measurements with calculated quantities and explicitly labelled model references. |
+| What to explore | What to look for |
+| --- | --- |
+| **Black holes in the cluster** | Play the simulation snapshots to see where black holes of different masses are located and how they move through the cluster. |
+| **Three-body encounters** | Select an `EXCHANGE` event to follow the original binary and an incoming black hole before and after a change of companion. A `TRANSIENT EXCHANGE` entry shows an encounter whose grouped records return to the original pair. |
+| **Binary black-hole mergers** | Select a `MERGE` event to inspect the two black holes before a recorded merger and the remnant afterward. |
 
-<p align="center">
-  <img src="docs/images/workflow-overview.png" alt="Workflow overview: download the APK, install it on a headset, complete the tutorial, and explore the black-hole population, encounters, and mergers" width="1000">
-</p>
+BH-VR uses stored simulation snapshots for black-hole positions and velocities and NBODY6 output logs for event times. The [Science Mode guide](docs/science-mode.md) explains how to interpret the data and graphics.
 
-<p align="center"><em>Workflow overview.</em></p>
+![Workflow from APK download and tutorial to exploring cluster dynamics, exchanges, and mergers](docs/images/workflow-overview.png)
 
-Positions and velocities come from stored simulation snapshots, and event times come from NBODY6 logs. The app visualizes those outputs; it does not run a new N-body simulation. Sphere sizes and trajectory lines are display aids, and reconstructed regularized components do not resolve the internal orbit. See the [Science Mode guide](docs/science-mode.md) for interpretation and limitations. For the simulation framework, see [Aarseth (1999)](https://doi.org/10.1086/316455).
-
-## Quick Play with the bundled sample
-
-You need a Meta Quest headset, a computer, and a data cable.
+## Quick Play
 
 1. Download the APK from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases).
-2. Transfer the APK into your headset's **Files** app. Recommended instructions are below:
+2. Install the APK on your Meta Quest using the [installation guide](docs/installation.md).
+3. Open **BH-VR** from **Unknown Sources**. Choose **EN** or **JP** and select **Start Exploring** at the end of the tutorial.
+4. Press **Play** to see the black holes move. The bundled sample loads automatically when no custom dataset is installed.
 
-| Computer | Instructions |
-|---|---|
-| **Windows** | Use File Explorer after allowing USB file access on the headset; no additional file-transfer application is normally needed. |
-| **Mac** | Use an Android file-transfer tool such as [Android Debug Bridge (`adb`)](https://developer.android.com/tools/adb), [OpenMTP](https://openmtp.ganeshrvel.com/), or [SideQuest](https://sidequestvr.com/). |
+## Basic controls
 
-4. Open the app from the headset's sideloaded/unknown-source applications section.
-5. Choose **EN** or **JP** in the tutorial, then select **Start Exploring**.
+### Controller and panel
 
-With no external dataset installed, the app loads the bundled sample automatically. No data conversion or separate sample transfer is required. If you have previously installed your own data, see [return to the bundled sample](docs/installation.md#return-to-the-bundled-sample).
+| To do this | Use this control |
+| --- | --- |
+| Activate a button or slider | Point the controller ray at it and press the **trigger**. |
+| Hide or reopen the main panel | Press **A**. |
+| Move around the scene | Use the **left thumbstick** to move forward, backward, or sideways. |
+| Move up or down in the scene | Hide the panel with **A**, then push the **right thumbstick** up or down. |
+| Reposition the panel | Point the left controller at the panel and hold its **grip button** while you move it. Release the grip to place the panel. It stays upright and faces you. |
+| Restore your starting view | Select **Reset Camera** to reset your position and the panel. |
 
-For developer-mode setup, USB authorization, installation commands, and troubleshooting, follow the [installation guide](docs/installation.md).
+### Playback and event selection
 
-## Basic controls and exploration
+![BH-VR main panel with playback, event selection, Science, and Follow controls](screenshots/Panel.png)
 
-Point the controller ray at a control and press the trigger to operate it.
+| Control | Action |
+| --- | --- |
+| **Play / Stop**, **Timeline**, **&lt; / &gt;** | Start or stop playback, jump to a time, or step through stored frames. |
+| **Select Event...** | Choose an exchange, transient exchange, or merger. The timeline jumps to shortly before the event and the participants are highlighted. |
+| **Speed / Size** | Adjust playback speed or the display size of black-hole markers. |
+| **Pos: CoM / Pos: Raw** | Switch between cluster-centred and raw simulation coordinates. |
+| **Follow Mode / Exit Follow** | Follow a black hole or an available binary centre of mass, then leave the follow view. |
+| **Science: ON/OFF** | Show or hide the data display when compatible science data are available. |
+| **Help** | Reopen the tutorial. |
 
-<p align="center">
-  <img src="screenshots/Panel.png" alt="Main panel with event selection, timeline, playback, display, Science, and Follow controls" width="900">
-</p>
+### Event colours
 
-Try this short first session:
+| Colour | Black hole shown |
+| --- | --- |
+| **Black** | Any black hole when no event is selected. |
+| **Magenta** | A member of the selected binary. |
+| **Red** | The incoming black hole in an `EXCHANGE` event. |
+| **Cyan** | The remnant after a `MERGE` event. |
+| **Orange** | A participant in a `TRANSIENT EXCHANGE` event. |
 
-1. Press **Play** to watch the black-hole population. Press **A** to hide or reopen the main panel in the bundled scene.
-2. Open **Select Event...** and choose an exchange or merger. Playback moves to a short lead-in before the event.
-3. Watch the highlighted participants and their trajectories. Use the timeline or **&lt; / &gt;** to inspect stored frames.
-4. Turn **Science** on to inspect the selected event's data.
-5. Open **Follow Mode** to follow a black hole or an available pre- or post-event binary centre of mass.
-6. Use **Exit Follow** and **Reset Camera** to return to the general view.
+Other black holes are dimmed while an event is selected.
 
-| Control | Purpose |
-|---|---|
-| **Play / Stop**, **Timeline**, **&lt; / &gt;** | Animate, seek, or step through stored frames. |
-| **Select Event...** | Jump to an exchange, transient exchange, or merger. |
-| **Speed** / **Size** | Adjust playback rate / the visual size scalling of black-hole spheres. |
-| **Pos: CoM / Pos: Raw** | Switch between a cluster-centred view and raw coordinates. |
-| **Follow Mode** / **Exit Follow** | Follow a selected object or binary centre of mass / leave Follow Mode. |
-| **Science: ON/OFF** | Show or hide the detailed event display when compatible science data are available. |
-| **Reset Camera** / **Help** | Restore the initial view / reopen the tutorial. |
+## Installation and useful tools
 
-The original binary is highlighted in **magenta**, the interloper in **red**, the merger remnant in **cyan**, and transient-exchange participants in **orange**. Other objects are dimmed during event inspection. Labels and Science Mode provide context for these colors.
+Set up the headset and install the released APK from Windows or macOS. The guide covers USB permissions, file transfer with Windows File Explorer or OpenMTP, installation with ADB or SideQuest, troubleshooting, and how to return to the bundled sample after using custom data.
 
-The main panel can be grabbed and repositioned. With it hidden, the right thumbstick moves the player vertically. More precise control behavior, event graphics, and color defaults are documented in the [controls reference](docs/installation.md#controls-reference).
+[Read the installation guide](docs/installation.md)
+
+## Science Mode
+
+Turn **Science** on after selecting an event. Depending on the available data, you can inspect participant IDs and masses, compare measurements before and after the event, and examine quantities such as orbital parameters and binding energy. The guide explains the difference between simulation logs, snapshot measurements, derived quantities, model references, and matched records, with worked exchange and merger examples.
+
+[Read the Science Mode guide](docs/science-mode.md)
 
 ## Use your own NBODY6 data
 
-Keep the app installed and replace the external dataset whenever you want to explore a different run. **You do not need Unity editor or a new APK for each compatible dataset.**
+Use the Python converter with compatible HDF5 snapshots and event logs from the same run. Copy the generated dataset folder to your Quest and restart BH-VR to explore it in the installed app. The guide includes the supported input layouts, a worked conversion example, the transfer location, and troubleshooting.
 
-1. Download [`nbody_bh_data.py`](nbody_bh_data.py) and install Python 3 with NumPy and h5py:
+[Read the custom data guide](docs/custom-data.md)
 
-   ```bash
-   python -m pip install numpy h5py
-   ```
+## Unity development
 
-2. Prepare the supported HDF5 snapshots and matching NBODY6 output logs from the same run. Their folders may be different.
-3. Start the guided converter:
+Open the Unity project to edit the scene, controls, or visualisation and build your own APK. The development guide covers the Unity version and Android setup, the main scripts, Quest builds, and a checklist for verifying a clean setup.
 
-   ```bash
-   python nbody_bh_data.py
-   ```
+[Read the Unity development guide](docs/development.md)
 
-4. Enter the snapshot folder, event-log folder, and output dataset-folder name. Choose **Y** to create the dataset, inspect the listed input files, and confirm them with **y**. The default `.` means the directory containing the Python script.
-5. Transfer the **complete generated folder** to the headset when prompted, or copy it manually using the transferring tools above. Restart the app to load it.
+## Future extensions
 
-The standard destination is:
+## Citation
 
-```text
-/sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets/MyCluster/
-```
+If you use BH-VR in research, please cite [Kawashima, McNeill & Lee (2026), *Investigating encounters between black holes in gravitational NBODY simulations of globular clusters using BH-VR*](https://arxiv.org/abs/2611.37586).
 
-Keep one active dataset folder in `datasets` to make selection unambiguous. Backups are ignored; an invalid selected dataset produces an error rather than being replaced silently with sample data.
+## Support and contributing
 
-Follow [Use your own data](docs/custom-data.md) for a complete worked example, supported input formats, transfer instructions, and conversion options. The current converter supports the documented NBODY6 output layout; arbitrary N-body file formats may require an adapter.
-
-## Edit and build the Unity project with Unity editor
-
-To change the application itself, download or clone this repository, install **Unity 6000.0.57f1** with **Android Build Support**, and open `Assets/Scenes/SampleScene.unity`.
-
-The repository includes the Unity project and bundled fallback dataset. The APK is for running the app; the source project is for editing and rebuilding it.
-
-See the [development guide](docs/development.md) for a clean-machine setup, the main scripts and Inspector settings, and building an APK for Quest.
-
-## Appendix: Science Mode
-
-Science Mode connects a selected event to its logged properties and stored PRE/POST snapshots. Depending on the event and available data, it displays participant IDs and masses, orbital parameters, binding-energy changes, cluster-frame speeds, location, reference escape speeds, and associated escape-log records.
-
-The display identifies the origin of each kind of information:
-
-| Label | Meaning |
-|---|---|
-| `[NBODY LOG]` | Values parsed from the simulation's output logs. |
-| `[HDF5]` | Values read from stored snapshots. |
-| `[DERIVED]` | Quantities calculated from the loaded data. |
-| `[MODEL]` | Approximate reference quantities for comparison. |
-| `[LOG MATCH]` | A later log record associated by object ID. |
-
-Event time and snapshot time can differ. Model comparisons are not escape or merger decisions, and a later escape-log match does not establish causation. Unavailable measurements are left unavailable.
-
-The [Science Mode guide](docs/science-mode.md) gives the definitions, equations, reference frames, event classification, KS/CHAIN representation, limitations, and scientific references.
+Use [GitHub Issues](https://github.com/gkawa08/BH-VR/issues) to ask a question, report a bug, or suggest a change. For bug reports, include the app version, Quest model, and steps to reproduce the issue. Contributions to the code and documentation are welcome through [pull requests](https://github.com/gkawa08/BH-VR/pulls).
