@@ -99,15 +99,15 @@ Keep the app installed and replace the external dataset whenever you want to exp
    ```
 
 4. Enter the snapshot folder, event-log folder, and output dataset-folder name. Choose **Y** to create the dataset, inspect the listed input files, and confirm them with **y**. The default `.` means the directory containing the Python script.
-5. Transfer the **complete generated folder** to the headset when prompted, or copy it manually using the transferring tools above. Restart the app to load it.
+5. Transfer the dataset to the headset when prompted. For manual transfer, copy `manifest.json` and its listed CSV files directly into `NBODY_data`. Restart BH-VR to load the dataset.
 
 The standard destination is:
 
 ```text
-/sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets/MyCluster/
+/sdcard/Android/data/com.kawashima.bhvisualizer/files/NBODY_data/
 ```
 
-Keep one active dataset folder in `datasets` to make selection unambiguous. Backups are ignored; an invalid selected dataset produces an error rather than being replaced silently with sample data.
+BH-VR creates `NBODY_data` on startup. The main panel displays the generated dataset name, for example `Data: MyCluster`. These steps use BH-VR v5.0 and the matching converter.
 
 Follow [Use your own data](docs/custom-data.md) for a complete worked example, supported input formats, transfer instructions, and conversion options. The current converter supports the documented NBODY6 output layout; arbitrary N-body file formats may require an adapter.
 

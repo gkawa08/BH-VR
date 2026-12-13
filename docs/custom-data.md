@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md) · [Installation](installation.md) · [Unity development](development.md) · [Science Mode](science-mode.md)
 
-The converter reads one NBODY6 run and builds a self-contained BH-VR dataset folder.
+The v5.0 converter reads one NBODY6 run and builds a self-contained BH-VR dataset folder.
 
 ## 1. Prepare the input directory
 
@@ -38,9 +38,9 @@ python nbody_bh_data.py
 The script asks for the snapshot directory, event-log directory, and output folder separately. For the example above:
 
 ```text
-Enter snapshot directory (.hdf5) [default: .]: NBODY6
+Enter snapshot directory or HDF5 file [default: .]: NBODY6
 Enter event log directory (containing *_output folders or .dat logs) [default: .]: NBODY6
-Dataset folder [default: NBODYVR_Data]: MyCluster
+Dataset folder [default: NBODY_data]: MyCluster
 
 Choose what to do:
   [Y] Create the visualization dataset
@@ -82,12 +82,13 @@ Useful options are:
 
 | Option | Purpose |
 |---|---|
-| `--data-dir DIR` | Select the HDF5 snapshot directory. |
+| `--data-dir PATH` | Select the HDF5 file or its containing directory. |
 | `--log-dir DIR` | Select the parent of the `*_output` folders or the directory containing flat `.dat` logs. Its default is the script directory, including when `--data-dir` points elsewhere. |
 | `--output-dir DIR` | Name the generated dataset folder. |
 | `--hdf5 FILE` | Select a particular HDF5 filename inside `--data-dir`. Without it, the script looks for `snapdata.hdf5` and then `snapsdata.hdf5`. |
 | `--check-only` | Validate the HDF5 structure and parse the logs without writing or transferring a dataset. |
 | `--no-transfer` | Build locally without offering the ADB transfer step. |
+| `--transfer-only` | Transfer an existing dataset folder selected with `--output-dir`. The default folder is `NBODY_data`. |
 | `--force` | Skip the local dataset-replacement confirmation; the previous folder is still retained as a timestamped backup. The input-file confirmation still applies. |
 | `--max-time-myr VALUE` | Include only snapshots and parsed log records at or before this physical time. |
 | `--workers N` | Set the number of snapshot-processing worker processes. The automatic default is at most four. |
@@ -150,44 +151,34 @@ An event may remain available in the standard display even when detailed Science
 
 ## 6. Transfer the dataset to Quest
 
-The current dataset root is:
+Launch BH-VR once to create the dataset directory:
 
 ```text
-/sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets/
+/sdcard/Android/data/com.kawashima.bhvisualizer/files/NBODY_data/
 ```
 
-Transfer the complete folder, including `manifest.json`, rather than copying individual CSV files into the application root.
-
-The converter can perform the transfer automatically. For a manual ADB transfer:
+To transfer an existing dataset without regenerating it, run:
 
 ```bash
-adb shell mkdir -p /sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets
-adb push MyCluster /sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets/
+python nbody_bh_data.py --transfer-only --output-dir MyCluster
 ```
 
-The resulting structure must be:
+The converter looks for ADB on PATH or in supported Android SDK locations, including Unity Hub installations on macOS. When `NBODY_data` already contains files, the converter asks before keeping a backup and replacing the active dataset.
 
-```text
-/sdcard/Android/data/com.kawashima.bhvisualizer/files/datasets/MyCluster/manifest.json
-```
+For manual transfer, close BH-VR and move the previous dataset aside if present. Copy `manifest.json` and its listed CSV files directly into `NBODY_data` using SideQuest or a file browser with access to the Quest app directory. The local `nbody_pipeline_report.json` is used for conversion diagnostics.
 
-For manual file transfer on **Windows**, use File Explorer; normally no extra transfer application is needed. On **Mac**, use an Android file-transfer tool such as **ADB**, **OpenMTP**, or **SideQuest**. Allow USB file access on the headset when using File Explorer or OpenMTP. Open the same `datasets` directory and copy the entire `MyCluster` folder into it.
-
-The headset may be shown as internal shared storage in a file browser; its storage root corresponds to `/sdcard` in the ADB path above. If the device or destination folder is not accessible in a file browser, use ADB. The converter's automatic transfer requires ADB on either OS. The same file-transfer tools can copy an APK, which can then be installed inside the headset on supported OS versions; see the [installation guide](installation.md#copy-the-apk-and-install-it-inside-the-headset).
-
-If Android has not created the package directory, launch the installed application once and try again. Restart BH-VR after adding or replacing a dataset.
+Restart BH-VR after transfer. The main panel displays the dataset name from the manifest, for example `Data: MyCluster`.
 
 ## Dataset selection and fallback
 
 At startup, the application:
 
-1. looks under `files/datasets/` for folders containing `manifest.json`;
-2. ignores folders whose paths contain `_backup_` or end in `_uploading`;
-3. sorts the remaining paths and loads the first one;
-4. loads the legacy root-level `bh_history.csv` layout only when no dataset folder exists; and
-5. falls back to the bundled `StreamingAssets/NBODYVR_Data/` sample when neither external form exists.
+1. Checks for a custom dataset directly in `files/NBODY_data/`.
+2. Checks the legacy `files/datasets/` directory, where the first eligible subfolder in sorted path order is selected.
+3. Checks for the older root-level CSV layout under `files/`.
+4. Loads the bundled `StreamingAssets/NBODYVR_Data/` sample if no external dataset is selected.
 
-The dataset dropdown is currently hidden, so keep only one active non-backup dataset folder on the headset when you need an unambiguous selection. A selected external dataset with an invalid manifest is rejected rather than silently mixed with bundled files.
+An invalid manifest in the selected dataset produces an on-screen error.
 
 ## Troubleshooting
 
@@ -200,7 +191,7 @@ The dataset dropdown is currently hidden, so keep only one active non-backup dat
 | `No BH records found` | Check `kw`, `--bh-type`, masses, and the HDF5 format. |
 | `Unsupported dataset format` | Regenerate the dataset with the converter shipped with this application version. |
 | `Unsupported dataset units` | Use the units written by the current converter. |
-| `adb is unavailable` | Install Android platform tools or copy the folder with SideQuest. |
+| `adb was not found` | Install Android Platform Tools or copy the dataset files with SideQuest. |
 | An `_uploading` folder remains | Move it aside with SideQuest before retrying; the converter will not overwrite an unfinished upload. |
 | Science button is disabled | Confirm that `science_events.csv` or `science_cluster_dynamics.csv` contains readable records and that the manifest names them correctly. |
 

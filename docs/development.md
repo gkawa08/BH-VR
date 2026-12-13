@@ -64,7 +64,7 @@ To ship a different fallback dataset in the APK:
 3. Keep `manifest.json` and all filenames referenced by it together.
 4. Rebuild the APK.
 
-Files in `StreamingAssets` are packaged into the application. By contrast, replacing an external compatible dataset under the Quest `files/datasets/` directory does not require an APK rebuild.
+Files in `StreamingAssets` are packaged into the application. You can replace an external compatible dataset under the Quest `files/NBODY_data/` directory without rebuilding the APK.
 
 ## Edit visualization behaviour
 

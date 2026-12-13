@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import shlex
 import subprocess
 import sys
 import shutil
@@ -12,6 +13,9 @@ import tempfile
 from datetime import datetime, timezone
 from collections import defaultdict
 from multiprocessing import Pool
+
+
+USER_DATASET_FOLDER = "NBODY_data"
 
 
 def check_requirements():
@@ -320,6 +324,8 @@ def parse_chain_escape(line):
 
 
 def find_output_files(log_dir):
+    if not os.path.isdir(log_dir):
+        raise FileNotFoundError(f"Directory not found: {log_dir}")
     for pattern in ("*_output/output.dat", "*_output.dat", "output.dat"):
         output_files = [
             path
@@ -1549,44 +1555,123 @@ def write_csv(path, columns, rows):
             writer.writerow({name: clean_csv_value(row.get(name, "")) for name in columns})
 
 
-def transfer_to_quest(paths, package_name):
-    if not re.fullmatch(r"[A-Za-z0-9_.]+", package_name):
+def find_adb():
+    adb = shutil.which("adb")
+    if adb is not None:
+        return adb
+
+    executable = "adb.exe" if os.name == "nt" else "adb"
+    sdk_paths = [os.environ.get(name) for name in ("ANDROID_HOME", "ANDROID_SDK_ROOT")]
+    if sys.platform == "darwin":
+        sdk_paths.append(os.path.expanduser("~/Library/Android/sdk"))
+        unity_paths = glob.glob("/Applications/Unity/Hub/Editor/*/PlaybackEngines/AndroidPlayer/SDK")
+        sdk_paths.extend(sorted(unity_paths, key=natural_key, reverse=True))
+    for sdk in sdk_paths:
+        if not sdk:
+            continue
+        adb = os.path.join(sdk, "platform-tools", executable)
+        if os.path.isfile(adb) and os.access(adb, os.X_OK):
+            return adb
+
+    raise RuntimeError(f"adb was not found. Copy the dataset files into files/{USER_DATASET_FOLDER} with SideQuest.")
+
+
+def dataset_upload_files(dataset_dir):
+    manifest_path = os.path.join(dataset_dir, "manifest.json")
+    with open(manifest_path, encoding="utf-8") as stream:
+        manifest = json.load(stream)
+    if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
+        raise ValueError(f"Unsupported dataset manifest: {manifest_path}")
+
+    paths = [manifest_path]
+    for key in ("history_file", "events_file", "science_events_file", "science_cluster_file"):
+        file = manifest.get(key)
+        if key != "history_file" and file in (None, ""):
+            continue
+        if not isinstance(file, str) or any(char in file for char in "/\\:") or not file.lower().endswith(".csv"):
+            raise ValueError(f"Invalid CSV filename for {key} in {manifest_path}")
+        path = os.path.join(dataset_dir, file)
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"Dataset file is missing: {path}")
+        paths.append(path)
+    return paths
+
+
+def move_quest_dataset_into_place(adb, source, destination):
+    if subprocess.run([adb, "shell", "test", "-d", destination]).returncode == 0:
+        subprocess.run([adb, "shell", "rmdir", destination], check=True)
+    subprocess.run([adb, "shell", "mv", "-T", source, destination], check=True)
+
+
+def transfer_to_quest(dataset_dir, package_name):
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", package_name):
         raise ValueError("Invalid Android package name")
-    if shutil.which("adb") is None:
-        raise RuntimeError("adb is unavailable. Copy the generated folder with SideQuest instead.")
-    dataset_dir = os.path.dirname(paths[0])
-    folder_name = os.path.basename(dataset_dir)
-    target_dir = f"/sdcard/Android/data/{package_name}/files/datasets"
-    subprocess.run(["adb", "shell", "mkdir", "-p", target_dir], check=True)
-    destination = target_dir + "/" + folder_name
-    exists = subprocess.run(["adb", "shell", "test", "-e", destination]).returncode == 0
-    if exists:
-        answer = input("Quest dataset already exists. Keep a backup and replace? (y/n) [default: n]: ").strip().lower()
-        if answer != "y":
-            print("Transfer cancelled. Local dataset is ready.")
-            return
-        backup = destination + "_backup_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    upload_files = dataset_upload_files(dataset_dir)
+    adb = find_adb()
+    print(f"Using adb: {adb}")
+
+    target_dir = f"/sdcard/Android/data/{package_name}/files"
+    destination = f"{target_dir}/{USER_DATASET_FOLDER}"
     staging = destination + "_uploading"
-    if subprocess.run(["adb", "shell", "test", "-e", staging]).returncode == 0:
+    subprocess.run([adb, "shell", "mkdir", "-p", target_dir], check=True)
+    if subprocess.run([adb, "shell", "test", "-e", staging]).returncode == 0:
         raise RuntimeError("An unfinished Quest upload exists: " + staging + ". Move it aside with SideQuest first.")
-    subprocess.run(["adb", "push", dataset_dir, staging], check=True)
-    if exists:
-        subprocess.run(["adb", "shell", "mv", destination, backup], check=True)
-    subprocess.run(["adb", "shell", "mv", staging, destination], check=True)
+
+    backup = None
+    if subprocess.run([adb, "shell", "test", "-e", destination]).returncode == 0:
+        contents = subprocess.run(
+            [adb, "shell", "ls", "-A", destination], capture_output=True, text=True, check=True
+        ).stdout
+        if contents.strip():
+            answer = input("Quest dataset already exists. Keep a backup and replace? (y/n) [default: n]: ").strip().lower()
+            if answer != "y":
+                print("Transfer cancelled. Local dataset is ready.")
+                return
+            backup = destination + "_backup_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+
+    subprocess.run([adb, "shell", "mkdir", staging], check=True)
+    backup_created = False
+    try:
+        subprocess.run([adb, "push", *upload_files, staging], check=True)
+        if backup is not None:
+            subprocess.run([adb, "shell", "mv", "-T", destination, backup], check=True)
+            backup_created = True
+        move_quest_dataset_into_place(adb, staging, destination)
+    except subprocess.CalledProcessError:
+        if backup_created:
+            try:
+                move_quest_dataset_into_place(adb, backup, destination)
+            except subprocess.CalledProcessError:
+                print("Previous Quest dataset retained: " + backup)
+        subprocess.run([adb, "shell", "rm", "-rf", staging])
+        raise
+
+    if backup_created:
+        print("Previous Quest dataset retained: " + backup)
     print("Dataset transferred: " + destination)
+
+
+def try_quest_transfer(dataset_dir, package_name):
+    try:
+        transfer_to_quest(dataset_dir, package_name)
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            f"Quest transfer failed: {error}\nLocal dataset folder: {dataset_dir}\n"
+            "Use --transfer-only to retry the transfer."
+        ) from error
 
 
 def choose_hdf5(data_dir, explicit):
     if explicit:
         path = explicit if os.path.isabs(explicit) else os.path.join(data_dir, explicit)
-        if os.path.exists(path):
+        if os.path.isfile(path):
             return path
-        raise FileNotFoundError(path)
+        raise FileNotFoundError(f"HDF5 file not found: {path}")
     for name in ["snapdata.hdf5", "snapsdata.hdf5"]:
         path = os.path.join(data_dir, name)
-        if os.path.exists(path):
+        if os.path.isfile(path):
             return path
-    raise FileNotFoundError("snapdata.hdf5 or snapsdata.hdf5 was not found")
+    raise FileNotFoundError(f"No snapdata.hdf5 or snapsdata.hdf5 found in {data_dir}")
 
 
 def input_value(prompt, default, cast):
@@ -1616,11 +1701,26 @@ def resolve_path_from_script(value):
     return os.path.abspath(os.path.join(script_dir, expanded))
 
 
+def resolve_input_path(value):
+    path = resolve_path_from_script(value)
+    if os.path.exists(path):
+        return path
+    try:
+        words = shlex.split(value)
+    except ValueError:
+        return path
+    if len(words) == 1:
+        decoded = resolve_path_from_script(words[0])
+        if os.path.exists(decoded):
+            return decoded
+    return path
+
+
 def resolve_arguments():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--data-dir",
-        help="Snapshot directory (.hdf5); defaults to .",
+        help="Snapshot directory or HDF5 file; defaults to .",
     )
     parser.add_argument(
         "--log-dir",
@@ -1636,6 +1736,7 @@ def resolve_arguments():
     parser.add_argument("--time-conv", type=float)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--no-transfer", action="store_true")
+    parser.add_argument("--transfer-only", action="store_true", help="Transfer an existing dataset from --output-dir.")
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--science-search-window", type=float, default=50.0)
@@ -1643,16 +1744,21 @@ def resolve_arguments():
     parser.add_argument("--composite-mass-tolerance", type=float, default=0.02)
     parser.add_argument("--max-time-myr", type=float)
     args = parser.parse_args()
+    if args.transfer_only:
+        if args.no_transfer or args.check_only:
+            parser.error("--transfer-only cannot be combined with --no-transfer or --check-only.")
+        args.output_dir = args.output_dir or USER_DATASET_FOLDER
+        return args
     interactive = args.data_dir is None
     if args.data_dir is None:
-        args.data_dir = input("Enter snapshot directory (.hdf5) [default: .]: ").strip() or "."
+        args.data_dir = input("Enter snapshot directory or HDF5 file [default: .]: ").strip() or "."
     if args.log_dir is None:
         args.log_dir = (
             input("Enter event log directory (containing *_output folders or .dat logs) [default: .]: ").strip()
             or "."
         ) if interactive else "."
     if args.output_dir is None:
-        args.output_dir = input("Dataset folder [default: NBODYVR_Data]: ").strip() or "NBODYVR_Data"
+        args.output_dir = input(f"Dataset folder [default: {USER_DATASET_FOLDER}]: ").strip() or USER_DATASET_FOLDER
         if not args.check_only:
             args.check_only = not ask_create_dataset()
     return args
@@ -1706,18 +1812,47 @@ def limit_logs_to_time(logs, max_time_myr, time_conv):
     return logs
 
 
+def locate_input_files(args):
+    data_path = resolve_input_path(args.data_dir)
+    log_dir = resolve_input_path(args.log_dir)
+    snapshot_error = None
+    log_error = None
+    try:
+        if os.path.isfile(data_path):
+            data_dir, filename = os.path.split(data_path)
+            hdf5_path = choose_hdf5(data_dir, args.hdf5 or filename)
+        elif os.path.isdir(data_path):
+            data_dir = data_path
+            hdf5_path = choose_hdf5(data_dir, args.hdf5)
+        else:
+            raise FileNotFoundError(f"Directory or HDF5 file not found: {data_path}")
+    except OSError as error:
+        snapshot_error = str(error)
+
+    try:
+        output_files = find_output_files(log_dir)
+    except OSError as error:
+        log_error = str(error)
+
+    if snapshot_error or log_error:
+        snapshot_status = f"ERROR: {snapshot_error}" if snapshot_error else f"Found {hdf5_path}"
+        log_status = f"ERROR: {log_error}" if log_error else f"Found {len(output_files)} log files in {log_dir}"
+        raise ValueError(
+            f"Input path check failed:\n  Snapshot: {snapshot_status}\n  Event logs: {log_status}"
+        )
+    return data_dir, hdf5_path, log_dir, output_files
+
+
 def main():
     args = resolve_arguments()
-    data_dir = resolve_path_from_script(args.data_dir)
-    log_dir = resolve_path_from_script(args.log_dir)
+    if args.transfer_only:
+        try_quest_transfer(resolve_input_path(args.output_dir), args.package_name)
+        return
+    data_dir, hdf5_path, log_dir, output_files = locate_input_files(args)
     output_dir = resolve_path_from_script(args.output_dir)
-    print(f"Input directory: {data_dir}")
-    print(f"Dataset output: {output_dir}")
     destination_dir = output_dir
     if not re.fullmatch(r"[A-Za-z0-9_-]+", os.path.basename(destination_dir)):
         raise ValueError("Use letters, digits, underscores or hyphens for the dataset folder name.")
-    output_files = find_output_files(log_dir)
-    hdf5_path = choose_hdf5(data_dir, args.hdf5)
     input_dirs = (
         data_dir,
         log_dir,
@@ -1729,6 +1864,8 @@ def main():
         if os.path.commonpath([destination_path, os.path.realpath(input_dir)]) == destination_path:
             raise ValueError("The dataset folder must not contain or equal an NBODY input folder.")
     print(f"HDF5 file: {hdf5_path}")
+    print(f"Event log directory: {log_dir}")
+    print(f"Dataset output: {output_dir}")
     print("Log files to read:")
     for path in output_files:
         print(f"  {path}")
@@ -1937,16 +2074,13 @@ def main():
     if not args.no_transfer:
         answer = input("Transfer this dataset folder to Quest? (y/n) [default: y]: ").strip() or "y"
         if answer.lower() == "y":
-            transfer_to_quest(
-                [paths["history"], paths["events"], paths["science_exchange"], paths["science_cluster"]],
-                args.package_name,
-            )
+            try_quest_transfer(destination_dir, args.package_name)
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
-        print(f"BH-VR: {error}\nInput files are unchanged. Check the paths and input format, then retry.", file=sys.stderr)
+        print(f"NBODYVR: {error}", file=sys.stderr)
         sys.exit(1)
 

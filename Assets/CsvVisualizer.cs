@@ -17,6 +17,7 @@ public class BodyData
     public float mass;
     public Vector3 position;
     public Vector3 velocity;
+    public int? proxySourceId;
 }
 
 public class InteractionEvent
@@ -59,7 +60,7 @@ public class InteractionEvent
     }
 }
 
-public class CsvVisualizer : MonoBehaviour
+public partial class CsvVisualizer : MonoBehaviour
 {
     [System.Serializable]
     public class DatasetManifest
@@ -77,72 +78,122 @@ public class CsvVisualizer : MonoBehaviour
     }
 
     public Dropdown datasetDropdown;
+    const string UserDatasetFolder = "NBODY_data";
+    const string ManifestFileName = "manifest.json";
     string datasetRoot;
+    string datasetName;
     bool datasetRejected;
 
     IEnumerator InitializeDataset()
     {
-        string root = Path.Combine(Application.persistentDataPath, "datasets");
-        List<string> detectedDatasets = new List<string>();
-        if (Directory.Exists(root))
-        {
-            foreach (string folder in Directory.GetDirectories(root).OrderBy(path => path))
-            {
-                if (folder.Contains("_backup_") || folder.EndsWith("_uploading")) continue;
-                if (!File.Exists(Path.Combine(folder, "manifest.json"))) continue;
-                detectedDatasets.Add(folder);
-            }
-        }
-
-        datasetRoot = detectedDatasets.FirstOrDefault() ?? "";
         if (datasetDropdown != null)
         {
             datasetDropdown.gameObject.SetActive(false);
         }
-        if (string.IsNullOrEmpty(datasetRoot))
-        {
-            string legacyHistory = Path.Combine(Application.persistentDataPath, historyFile);
-            if (File.Exists(legacyHistory))
-            {
-                datasetRoot = Application.persistentDataPath;
-                yield break;
-            }
 
-            string sample = Path.Combine(Application.streamingAssetsPath, "NBODYVR_Data");
-            string sampleManifest = Path.Combine(sample, "manifest.json");
-            if (!sampleManifest.Contains("://"))
-            {
-                if (File.Exists(sampleManifest))
-                {
-                    datasetRoot = sample;
-                    ApplyDatasetManifest(File.ReadAllText(sampleManifest));
-                }
-            }
-            else using (UnityWebRequest request = UnityWebRequest.Get(sampleManifest))
-            {
-                yield return request.SendWebRequest();
-                if (request.result == UnityWebRequest.Result.Success)
-                {
-                    datasetRoot = sample;
-                    ApplyDatasetManifest(request.downloadHandler.text);
-                }
-            }
-            if (string.IsNullOrEmpty(datasetRoot))
-                datasetRoot = File.Exists(Path.Combine(Application.persistentDataPath, historyFile))
-                    ? Application.persistentDataPath : Application.streamingAssetsPath;
-        }
-        else
+        if (FindLocalDataset()) yield break;
+
+        datasetName = "Bundled sample";
+        string sample = Path.Combine(Application.streamingAssetsPath, "NBODYVR_Data");
+        string manifestPath = Path.Combine(sample, ManifestFileName);
+        if (!manifestPath.Contains("://"))
         {
-            string manifestPath = Path.Combine(datasetRoot, "manifest.json");
             if (File.Exists(manifestPath))
             {
-                try { ApplyDatasetManifest(File.ReadAllText(manifestPath)); }
-                catch (System.Exception error) { datasetRejected = true; ShowError("Dataset: " + error.Message); }
+                ReadLocalManifest(sample, false);
+                yield break;
             }
         }
+        else using (UnityWebRequest request = UnityWebRequest.Get(manifestPath))
+        {
+            yield return request.SendWebRequest();
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                datasetRoot = sample;
+                ApplyDatasetManifest(request.downloadHandler.text);
+                yield break;
+            }
+        }
+        datasetRoot = Application.streamingAssetsPath;
     }
 
-    void ApplyDatasetManifest(string text)
+    bool FindLocalDataset()
+    {
+        string filesRoot = Application.persistentDataPath;
+        if (string.IsNullOrEmpty(filesRoot)) return false;
+
+        string custom = Path.Combine(filesRoot, UserDatasetFolder);
+        try
+        {
+            Directory.CreateDirectory(custom);
+        }
+        catch (System.Exception error)
+        {
+            Debug.LogWarning($"Could not create {UserDatasetFolder}: {error.Message}");
+        }
+
+        try
+        {
+            if (Directory.Exists(custom) &&
+                (File.Exists(Path.Combine(custom, ManifestFileName)) ||
+                 Directory.EnumerateFiles(custom, "*.csv").Any() ||
+                 Directory.EnumerateDirectories(custom).Any(folder => File.Exists(Path.Combine(folder, ManifestFileName)))))
+            {
+                datasetName = UserDatasetFolder;
+                ReadLocalManifest(custom, true);
+                return true;
+            }
+
+            string legacyRoot = Path.Combine(filesRoot, "datasets");
+            if (Directory.Exists(legacyRoot))
+            {
+                string legacyFolder = Directory.EnumerateDirectories(legacyRoot)
+                    .OrderBy(path => path)
+                    .FirstOrDefault(path => !path.Contains("_backup_") && !path.EndsWith("_uploading") &&
+                                            File.Exists(Path.Combine(path, ManifestFileName)));
+                if (legacyFolder != null)
+                {
+                    datasetName = Path.GetFileName(legacyFolder);
+                    ReadLocalManifest(legacyFolder, false);
+                    return true;
+                }
+            }
+
+            if (File.Exists(Path.Combine(filesRoot, historyFile)))
+            {
+                datasetRoot = filesRoot;
+                datasetName = Path.GetFileNameWithoutExtension(historyFile);
+                return true;
+            }
+        }
+        catch (System.Exception error)
+        {
+            RejectDataset(error.Message);
+            return true;
+        }
+        return false;
+    }
+
+    void ReadLocalManifest(string folder, bool requireDeclaredFiles)
+    {
+        datasetRoot = folder;
+        string manifestPath = Path.Combine(folder, ManifestFileName);
+        if (requireDeclaredFiles && !File.Exists(manifestPath))
+        {
+            RejectDataset($"Missing {ManifestFileName}.\nCopy the dataset files directly into {UserDatasetFolder}.");
+            return;
+        }
+        try { ApplyDatasetManifest(File.ReadAllText(manifestPath), requireDeclaredFiles); }
+        catch (System.Exception error) { RejectDataset(error.Message); }
+    }
+
+    void RejectDataset(string message)
+    {
+        datasetRejected = true;
+        ShowError("Dataset: " + message);
+    }
+
+    void ApplyDatasetManifest(string text, bool requireDeclaredFiles = false)
     {
         try
         {
@@ -153,16 +204,44 @@ public class CsvVisualizer : MonoBehaviour
                 throw new System.Exception("Unsupported dataset units.");
             string[] files = { manifest.history_file, manifest.events_file, manifest.science_events_file, manifest.science_cluster_file };
             foreach (string file in files)
-                if (!string.IsNullOrEmpty(file) && (file.Contains("/") || file.Contains("\\") || file.Contains(":") || file == ".."))
+            {
+                if (string.IsNullOrEmpty(file)) continue;
+                if (file.Contains("/") || file.Contains("\\") || file.Contains(":") || file == "." || file == "..")
                     throw new System.Exception("Dataset filenames must be basenames.");
+                if (requireDeclaredFiles && !File.Exists(Path.Combine(datasetRoot, file)))
+                    throw new System.Exception($"Missing {file}.\nCopy the full dataset to {UserDatasetFolder}.");
+            }
             if (string.IsNullOrEmpty(manifest.history_file)) throw new System.Exception("Missing history_file in manifest.");
             historyFile = manifest.history_file;
             eventsFile = manifest.events_file;
             scienceExchangeFile = manifest.science_events_file;
             scienceClusterFile = manifest.science_cluster_file;
             playbackTimeIsNbody = false;
+            if (!string.IsNullOrWhiteSpace(manifest.dataset_name)) datasetName = manifest.dataset_name.Trim();
         }
-        catch (System.Exception error) { datasetRejected = true; ShowError("Dataset: " + error.Message); }
+        catch (System.Exception error) { RejectDataset(error.Message); }
+    }
+
+    void ShowDatasetName()
+    {
+        Debug.Log($"BH-VR dataset: {datasetName} ({datasetRoot})");
+        if (timeLabel == null) return;
+
+        Text datasetLabel = Instantiate(timeLabel, timeLabel.transform.parent, false);
+        datasetLabel.name = "Dataset Name";
+        datasetLabel.raycastTarget = false;
+        datasetLabel.supportRichText = false;
+        datasetLabel.fontStyle = FontStyle.Normal;
+        datasetLabel.alignment = TextAnchor.MiddleCenter;
+        datasetLabel.resizeTextForBestFit = true;
+        datasetLabel.resizeTextMinSize = 12;
+        datasetLabel.resizeTextMaxSize = 18;
+        datasetLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+        RectTransform rect = datasetLabel.rectTransform;
+        rect.sizeDelta = new Vector2(rect.sizeDelta.x, 22f);
+        rect.anchoredPosition -= new Vector2(0f, 38f);
+        string displayName = datasetName.Length > 44 ? datasetName.Substring(0, 41) + "..." : datasetName;
+        datasetLabel.text = $"Data: {displayName}";
     }
     [Header("Settings")]
     public string historyFile = "bh_history.csv";
@@ -172,7 +251,7 @@ public class CsvVisualizer : MonoBehaviour
     public float vectorScale = 1.0f;
     public float preRollSeconds = 2.0f; 
     public float sizeSliderMin = 0.001f;
-    public float sizeSliderMax = 0.1f;
+    public float sizeSliderMax = 0.0505f;
     public Transform xrOriginTransform;
 
     [Header("Velocity Arrow Settings")]
@@ -302,6 +381,10 @@ public class CsvVisualizer : MonoBehaviour
     public Slider timeSlider;
     public Slider speedSlider;
     public Slider sizeSlider;
+    [SerializeField] private Slider opacitySlider;
+    [SerializeField] private Text opacityLabel;
+    [SerializeField] private Material opaqueSphereMaterial;
+    [SerializeField] private Material innerSphereMaterial;
     public Text timeLabel;
     public Button playButton;
     [Tooltip("Optional. Assign this when the Play button uses Legacy UI Text.")]
@@ -314,6 +397,8 @@ public class CsvVisualizer : MonoBehaviour
     public GameObject scienceDataPanel;
     public Text scienceDataText;
     public TMP_Text scienceDataTmpText;
+    [SerializeField] private Material[] alternateSkyboxes = new Material[0];
+    [SerializeField] private Material whiteRoomSkybox;
 
     [Header("Follow Mode UI")]
     public Button followModeButton;
@@ -335,6 +420,19 @@ public class CsvVisualizer : MonoBehaviour
     [Min(0.0f)]
     public float followSkyboxDegreesPerDistance = 0.1f;
 
+    private static readonly int SphereBaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int SkyboxCubemap = Shader.PropertyToID("_Tex");
+    private Dropdown backgroundDropdown;
+    private QuestPassthroughBackground passthroughBackground;
+    private int selectedSkyboxIndex;
+    private Material[] selectableSkyboxes;
+    private Material originalSkybox;
+    private Texture originalSkyboxReflection;
+    private UnityEngine.Rendering.DefaultReflectionMode originalReflectionMode;
+    private MaterialPropertyBlock sphereProperties;
+    private Material transparentSphereMaterial;
+    private float sphereOpacity = 1f;
+
     private Dictionary<float, List<BodyData>> timeDataMap = new Dictionary<float, List<BodyData>>();
     private List<float> sortedTimeKeys = new List<float>();
     private Dictionary<float, Vector3> centerOfMassMap = new Dictionary<float, Vector3>();
@@ -342,6 +440,10 @@ public class CsvVisualizer : MonoBehaviour
     private Dictionary<int, GameObject> activeObjects = new Dictionary<int, GameObject>();
     private Dictionary<int, GameObject> activeLabels = new Dictionary<int, GameObject>();
     private Dictionary<int, LineRenderer> activeOrbits = new Dictionary<int, LineRenderer>();
+    private readonly Dictionary<int, MotionFrame> motionFrames = new Dictionary<int, MotionFrame>();
+    private readonly Dictionary<int, HashSet<int>> mergerBoundaries = new Dictionary<int, HashSet<int>>();
+    private readonly List<Vector3> orbitPoints = new List<Vector3>();
+    private bool orbitGeometryDirty = true;
     private List<InteractionEvent> loadedEvents = new List<InteractionEvent>();
     private InteractionEvent currentSelectedEvent = null;
     
@@ -392,6 +494,53 @@ public class CsvVisualizer : MonoBehaviour
     private RecoveredExchange recoveredExchangeCache;
     private bool recoveredExchangeCacheAttempted;
 
+    private sealed class MotionFrame
+    {
+        public List<BodyData> Bodies;
+        public Dictionary<int, BodyData> DisplayBodies;
+        public bool HasReference;
+        public Vector3 Reference;
+    }
+
+    private readonly struct MotionSegment
+    {
+        public readonly Vector3 Start;
+        public readonly Vector3 End;
+        private readonly Vector3 startTangent;
+        private readonly Vector3 endTangent;
+
+        public MotionSegment(Vector3 start, Vector3 end, Vector3 incoming, Vector3 outgoing)
+        {
+            Start = start;
+            End = end;
+            Vector3 chord = end - start;
+            startTangent = CentripetalTangent(chord, incoming);
+            endTangent = CentripetalTangent(chord, outgoing);
+        }
+
+        private static Vector3 CentripetalTangent(Vector3 chord, Vector3 adjacentChord)
+        {
+            float span = Mathf.Sqrt(chord.magnitude);
+            float adjacentSpan = Mathf.Sqrt(adjacentChord.magnitude);
+            if (span < 0.001f || adjacentSpan < 0.001f) return chord;
+
+            return span * (adjacentChord / adjacentSpan + chord / span
+                - (adjacentChord + chord) / (adjacentSpan + span));
+        }
+
+        public Vector3 Evaluate(float fraction)
+        {
+            if (fraction <= 0f) return Start;
+            if (fraction >= 1f) return End;
+
+            float square = fraction * fraction;
+            float cube = square * fraction;
+            return Start + (3f * square - 2f * cube) * (End - Start)
+                + (cube - 2f * square + fraction) * startTangent
+                + (cube - square) * endTangent;
+        }
+    }
+
     private sealed class RecoveredExchangeFrame
     {
         public float Time;
@@ -420,8 +569,17 @@ public class CsvVisualizer : MonoBehaviour
 
     IEnumerator Start()
     {
+        simulationVisuals = new GameObject("Simulation Visuals").transform;
+        simulationVisuals.SetParent(transform, false);
+        sphereProperties = new MaterialPropertyBlock();
+        if (spherePrefab != null && spherePrefab.TryGetComponent(out MeshRenderer sphereRenderer))
+        {
+            transparentSphereMaterial = sphereRenderer.sharedMaterial;
+        }
+
         lastShowVelocityArrows = showVelocityArrows;
         mainCamera = Camera.main;
+        SetupBackgroundDropdown();
         SetupHUD();
         yield return StartCoroutine(InitializeDataset());
         if (datasetRejected) yield break;
@@ -447,6 +605,7 @@ public class CsvVisualizer : MonoBehaviour
         if (eventLines != null && eventLines.Length > 0)
         {
             LoadEventData(eventLines);
+            IndexMergerBoundaries();
         }
 
         string[] scienceExchangeLines = null;
@@ -466,6 +625,7 @@ public class CsvVisualizer : MonoBehaviour
         }
         SetupScienceWorldVisuals();
 
+        ShowDatasetName();
         if (timeLabel != null)
         {
             timeLabel.text = $"Loaded: {sortedTimeKeys.Count} frames";
@@ -475,6 +635,7 @@ public class CsvVisualizer : MonoBehaviour
         yield return null;
         ApplyInitialLayout();
         CreateScaleBar();
+        if (tabletopMode) placeButton.interactable = timeSlider != null;
     }
 
     void ApplyInitialLayout()
@@ -484,7 +645,7 @@ public class CsvVisualizer : MonoBehaviour
 
         ResolveXrOriginTransform();
 
-        if (xrOriginTransform != null && TryGetInitialBlackHoleBounds(out Bounds bounds))
+        if (!tabletopMode && xrOriginTransform != null && TryGetInitialBlackHoleBounds(out Bounds bounds))
         {
             float verticalHalfFov = Mathf.Max(1.0f, mainCamera.fieldOfView * 0.5f) * Mathf.Deg2Rad;
             float cameraAspect = Mathf.Max(0.1f, mainCamera.aspect);
@@ -517,7 +678,18 @@ public class CsvVisualizer : MonoBehaviour
             resetXrOriginPosition = xrOriginTransform.position;
         }
 
+        PositionControlPanel();
         if (mainCanvas != null)
+        {
+            resetMainCanvasPosition = mainCanvas.transform.position;
+            resetMainCanvasRotation = mainCanvas.transform.rotation;
+            hasResetMainCanvasPose = true;
+        }
+    }
+
+    void PositionControlPanel()
+    {
+        if (mainCanvas != null && mainCamera != null)
         {
             Vector3 panelForward = Vector3.ProjectOnPlane(
                 mainCamera.transform.forward,
@@ -543,10 +715,6 @@ public class CsvVisualizer : MonoBehaviour
                 panelPosition,
                 panelRotation
             );
-
-            resetMainCanvasPosition = mainCanvas.transform.position;
-            resetMainCanvasRotation = mainCanvas.transform.rotation;
-            hasResetMainCanvasPose = true;
         }
     }
 
@@ -602,7 +770,7 @@ public class CsvVisualizer : MonoBehaviour
 
     void CreateScaleBar()
     {
-        if (!showScaleBar || scaleBarRoot != null || mainCamera == null) return;
+        if (tabletopMode || !showScaleBar || scaleBarRoot != null || mainCamera == null) return;
         if (!TryGetInitialBlackHoleBounds(out Bounds bounds)) return;
 
         scaleBarRoot = new GameObject("ScaleBar_1pc");
@@ -831,7 +999,7 @@ public class CsvVisualizer : MonoBehaviour
         for (int i = 0; i < 2; i++)
         {
             GameObject lineObject = new GameObject(i == 0 ? "SciencePair_Before" : "SciencePair_After");
-            lineObject.transform.SetParent(transform, true);
+            lineObject.transform.SetParent(simulationVisuals, true);
 
             LineRenderer line = lineObject.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
@@ -843,7 +1011,7 @@ public class CsvVisualizer : MonoBehaviour
             sciencePairLines.Add(line);
 
             GameObject labelObject = new GameObject(i == 0 ? "ScienceDistance_Before" : "ScienceDistance_After");
-            labelObject.transform.SetParent(transform, true);
+            labelObject.transform.SetParent(simulationVisuals, true);
             TextMesh label = labelObject.AddComponent<TextMesh>();
             label.anchor = TextAnchor.LowerCenter;
             label.alignment = TextAlignment.Center;
@@ -933,6 +1101,7 @@ public class CsvVisualizer : MonoBehaviour
     {
         if (hasError || sortedTimeKeys.Count == 0 || timeSlider == null) return;
         if (mainCamera == null) mainCamera = Camera.main;
+        Vector3? viewerPosition = mainCamera != null ? mainCamera.transform.position : (Vector3?)null;
 
         if (lastShowVelocityArrows != showVelocityArrows)
         {
@@ -963,68 +1132,57 @@ public class CsvVisualizer : MonoBehaviour
         float currentTime = sortedTimeKeys[currentIndex];
         float nextTime = sortedTimeKeys[nextIndex];
 
-        List<BodyData> currentData = timeDataMap[currentTime];
-        List<BodyData> nextData = timeDataMap[nextTime];
-
-        Dictionary<int, BodyData> rawCurrentDataDict = new Dictionary<int, BodyData>();
-        foreach (var d in currentData) rawCurrentDataDict[d.id] = d;
-        Dictionary<int, BodyData> rawNextDataDict = new Dictionary<int, BodyData>();
-        foreach (var d in nextData) rawNextDataDict[d.id] = d;
-        TryDetectKsComposite(currentTime, rawCurrentDataDict, out KsCompositeState currentKsState);
-        TryDetectKsComposite(nextTime, rawNextDataDict, out KsCompositeState nextKsState);
-        currentData = AddMissingKsProxy(currentData, currentKsState);
-        nextData = AddMissingKsProxy(nextData, nextKsState);
-        Dictionary<int, BodyData> nextDataDict = new Dictionary<int, BodyData>();
-        foreach(var d in nextData) nextDataDict[d.id] = d;
-
-        Vector3 currentReference = GetDisplayedPositionReference(currentTime, Vector3.zero);
-        Vector3 nextReference = GetDisplayedPositionReference(nextTime, currentReference);
+        MotionFrame currentFrame = GetMotionFrame(currentIndex);
+        MotionFrame nextFrame = GetMotionFrame(nextIndex);
         Vector3 currentVelocityReference = GetDisplayedVelocityReference(currentTime, Vector3.zero);
         Vector3 nextVelocityReference = GetDisplayedVelocityReference(nextTime, currentVelocityReference);
 
         UpdateFollowBackgroundMotion(currentTime, nextTime, fraction);
 
         // --- 1. BHオブジェクトの移動 ---
-        foreach (var cData in currentData)
+        foreach (BodyData displayCurrent in currentFrame.DisplayBodies.Values)
         {
-            if (activeObjects.TryGetValue(cData.id, out GameObject obj))
+            if (activeObjects.TryGetValue(displayCurrent.id, out GameObject obj))
             {
                 if (!obj.activeSelf) continue;
 
-                BodyData displayCurrent = GetKsDisplayBody(cData, currentKsState);
-                Vector3 startPos = displayCurrent.position - currentReference;
+                Vector3 renderedPosition = displayCurrent.position - currentFrame.Reference;
                 float startScale = displayCurrent.mass * scaleMultiplier;
                 Vector3 startVel = displayCurrent.velocity - currentVelocityReference;
 
-                Vector3 endPos = startPos;
                 float endScale = startScale;
                 Vector3 endVel = startVel;
 
-                if (nextDataDict.TryGetValue(cData.id, out BodyData nData))
+                if (fraction > 0f && TryGetMotionSegment(currentIndex, displayCurrent.id, out MotionSegment segment))
                 {
-                    BodyData displayNext = GetKsDisplayBody(nData, nextKsState);
-                    endPos = displayNext.position - nextReference;
+                    renderedPosition = segment.Evaluate(fraction);
+                    BodyData displayNext = nextFrame.DisplayBodies[displayCurrent.id];
                     endScale = displayNext.mass * scaleMultiplier;
                     endVel = displayNext.velocity - nextVelocityReference;
                 }
 
-                obj.transform.position = Vector3.Lerp(startPos, endPos, fraction);
-                obj.transform.localScale = Vector3.Lerp(Vector3.one * startScale, Vector3.one * endScale, fraction);
+                obj.transform.position = DisplayPosition(renderedPosition);
+                obj.transform.localScale = Vector3.one * (Mathf.Lerp(startScale, endScale, fraction) * displayScale);
+                if (innerSphereMaterial != null)
+                {
+                    UpdateSphereMaterial(obj.GetComponent<MeshRenderer>(), viewerPosition);
+                }
 
                 LineRenderer lr = obj.GetComponent<LineRenderer>();
                 if (showVelocityArrows && lr != null && lr.enabled && lr.positionCount == 2)
                 {
                     Vector3 interpVel = Vector3.Lerp(startVel, endVel, fraction);
+                    lr.startWidth = DisplayLineWidth(0.05f * vectorScale);
                     lr.SetPosition(0, obj.transform.position);
-                    lr.SetPosition(1, obj.transform.position + interpVel * vectorScale);
+                    lr.SetPosition(1, obj.transform.position + interpVel * (vectorScale * displayScale));
                 }
 
-                if (activeLabels.TryGetValue(cData.id, out GameObject labelObj))
+                if (activeLabels.TryGetValue(displayCurrent.id, out GameObject labelObj))
                 {
                     if (labelObj.activeSelf && currentSelectedEvent != null)
                     {
                         int[] allEventIds = currentSelectedEvent.AllIds;
-                        int eventIndex = ArrayUtility.IndexOf(allEventIds, cData.id);
+                        int eventIndex = ArrayUtility.IndexOf(allEventIds, displayCurrent.id);
                         int totalIds = allEventIds.Length;
 
                         if (eventIndex != -1)
@@ -1032,13 +1190,13 @@ public class CsvVisualizer : MonoBehaviour
                             Vector3 camRight = mainCamera != null ? mainCamera.transform.right : Vector3.right;
                             Vector3 camUp = mainCamera != null ? mainCamera.transform.up : Vector3.up;
 
-                            float midSize = (sizeSliderMin + sizeSliderMax) / 2f;
-                            float sizeRatio = scaleMultiplier / midSize;
+                            float sizeRatio = scaleMultiplier / sizeSliderMax;
 
                             float scienceDistanceMultiplier = isScienceMode
                                 ? Mathf.Max(1.0f, scienceLabelDistanceMultiplier)
                                 : 1.0f;
-                            float distanceMultiplier = Mathf.Max(0.1f, calloutDistanceMultiplier) * scienceDistanceMultiplier;
+                            float distanceMultiplier = Mathf.Max(0.1f, calloutDistanceMultiplier)
+                                * scienceDistanceMultiplier * DisplayLabelOffsetScale;
                             float currentSpreadX = labelSpreadX * sizeRatio * distanceMultiplier;
                             float currentSpreadY = labelSpreadY * sizeRatio * distanceMultiplier;
                             float currentHeightOffset = labelHeightOffset * sizeRatio * distanceMultiplier;
@@ -1068,7 +1226,7 @@ public class CsvVisualizer : MonoBehaviour
                             if (calloutLr != null && showCalloutLine)
                             {
                                 calloutLr.enabled = true;
-                                float currentCalloutWidth = calloutLineWidth * vectorScale * distanceScale;
+                                float currentCalloutWidth = DisplayLineWidth(calloutLineWidth * vectorScale * distanceScale);
                                 calloutLr.startWidth = currentCalloutWidth;
                                 calloutLr.endWidth = currentCalloutWidth;
                                 calloutLr.SetPosition(0, basePos);
@@ -1084,45 +1242,13 @@ public class CsvVisualizer : MonoBehaviour
             }
         }
 
-        UpdateScienceDisplay(currentTime, currentData);
+        UpdateScienceDisplay(currentTime, currentFrame.Bodies);
 
         // --- 2. 軌道（Orbit）の動的更新 ---
-        if (currentSelectedEvent != null)
+        if (currentSelectedEvent != null && orbitGeometryDirty)
         {
-            foreach (var kvp in activeOrbits)
-            {
-                int eid = kvp.Key;
-                LineRenderer orbitLr = kvp.Value;
-
-                if (orbitLr.enabled)
-                {
-                    List<Vector3> rawPositions = new List<Vector3>();
-                    int startIdx = Mathf.Max(0, currentIndex - orbitPastFrames);
-                    int endIdx = Mathf.Min(sortedTimeKeys.Count - 1, currentIndex + orbitFutureFrames);
-
-                    for (int i = startIdx; i <= endIdx; i++)
-                    {
-                        float t = sortedTimeKeys[i];
-                        BodyData bData = timeDataMap[t].FirstOrDefault(b => b.id == eid);
-                        if (bData != null)
-                        {
-                            if (TryGetDisplayedPositionReference(t, out Vector3 reference))
-                            {
-                                Vector3 localPos = bData.position - reference;
-                                rawPositions.Add(transform.TransformPoint(localPos));
-                            }
-                        }
-                    }
-
-                    List<Vector3> smoothedPositions = SmoothCurve(rawPositions, orbitSmoothSteps);
-
-                    orbitLr.positionCount = smoothedPositions.Count;
-                    if (smoothedPositions.Count > 0)
-                    {
-                        orbitLr.SetPositions(smoothedPositions.ToArray());
-                    }
-                }
-            }
+            UpdateOrbitGeometry(currentIndex);
+            orbitGeometryDirty = false;
         }
 
         // --- 3. イベントHUDの更新 ---
@@ -1269,13 +1395,12 @@ public class CsvVisualizer : MonoBehaviour
 
         Vector3 positionA = objectA.transform.position;
         Vector3 positionB = objectB.transform.position;
-        float separation = Vector3.Distance(positionA, positionB);
+        float separation = Vector3.Distance(positionA, positionB) / displayScale;
 
         LineRenderer line = sciencePairLines[visualIndex];
         line.enabled = true;
         line.positionCount = 2;
-        line.startWidth = sciencePairLineWidth;
-        line.endWidth = sciencePairLineWidth;
+        line.startWidth = line.endWidth = DisplayLineWidth(sciencePairLineWidth);
         line.startColor = pairColor;
         line.endColor = pairColor;
         line.SetPosition(0, positionA);
@@ -1293,14 +1418,8 @@ public class CsvVisualizer : MonoBehaviour
                 * labelDistanceScale;
         }
 
-        if (mainCamera != null)
-        {
-            labelPosition += mainCamera.transform.up * (scienceDistanceLabelOffset + exchangeLabelOffset);
-        }
-        else
-        {
-            labelPosition += Vector3.up * (scienceDistanceLabelOffset + exchangeLabelOffset);
-        }
+        Vector3 up = mainCamera != null ? mainCamera.transform.up : Vector3.up;
+        labelPosition += up * ((scienceDistanceLabelOffset + exchangeLabelOffset) * DisplayLabelOffsetScale);
 
         labelObject.transform.position = labelPosition;
         if (mainCamera != null)
@@ -1467,7 +1586,8 @@ public class CsvVisualizer : MonoBehaviour
             id = source.id,
             mass = mass,
             position = state.CenterOfMassBody.position,
-            velocity = state.CenterOfMassBody.velocity
+            velocity = state.CenterOfMassBody.velocity,
+            proxySourceId = state.CenterOfMassBody.proxySourceId ?? state.CompositeId
         };
     }
 
@@ -1481,7 +1601,8 @@ public class CsvVisualizer : MonoBehaviour
             id = state.MissingId,
             mass = state.MissingComponentMass,
             position = state.CenterOfMassBody.position,
-            velocity = state.CenterOfMassBody.velocity
+            velocity = state.CenterOfMassBody.velocity,
+            proxySourceId = state.CenterOfMassBody.proxySourceId ?? state.CompositeId
         });
         return result;
     }
@@ -2350,33 +2471,122 @@ public class CsvVisualizer : MonoBehaviour
         return Mathf.Clamp(distanceScale, minimumScale, maximumScale);
     }
 
-    List<Vector3> SmoothCurve(List<Vector3> rawPoints, int stepsPerSegment)
+    private void IndexMergerBoundaries()
     {
-        if (rawPoints == null || rawPoints.Count < 2) return rawPoints;
-
-        List<Vector3> smoothedPoints = new List<Vector3>();
-
-        for (int i = 0; i < rawPoints.Count - 1; i++)
+        foreach (InteractionEvent interaction in loadedEvents)
         {
-            Vector3 p0 = i == 0 ? rawPoints[i] : rawPoints[i - 1];
-            Vector3 p1 = rawPoints[i];
-            Vector3 p2 = rawPoints[i + 1];
-            Vector3 p3 = i == rawPoints.Count - 2 ? rawPoints[i + 1] : rawPoints[i + 2];
+            if (interaction.type != "MERGE" || !IsFinite(interaction.time)) continue;
 
-            int steps = (i == rawPoints.Count - 2) ? stepsPerSegment + 1 : stepsPerSegment;
-            for (int j = 0; j < steps; j++)
+            int firstPostMergerFrame = sortedTimeKeys.BinarySearch(interaction.time);
+            if (firstPostMergerFrame < 0) firstPostMergerFrame = ~firstPostMergerFrame;
+            if (firstPostMergerFrame <= 0 || firstPostMergerFrame >= sortedTimeKeys.Count) continue;
+
+            if (!mergerBoundaries.TryGetValue(firstPostMergerFrame, out HashSet<int> participants))
             {
-                float t = j / (float)stepsPerSegment;
-                Vector3 a = 2f * p1;
-                Vector3 b = p2 - p0;
-                Vector3 c = 2f * p0 - 5f * p1 + 4f * p2 - p3;
-                Vector3 d = -p0 + 3f * p1 - 3f * p2 + p3;
-                
-                Vector3 interpolatedPos = 0.5f * (a + (b * t) + (c * t * t) + (d * t * t * t));
-                smoothedPoints.Add(interpolatedPos);
+                participants = new HashSet<int>();
+                mergerBoundaries.Add(firstPostMergerFrame, participants);
             }
+            participants.UnionWith(interaction.AllIds);
         }
-        return smoothedPoints;
+    }
+
+    private MotionFrame GetMotionFrame(int index)
+    {
+        if (motionFrames.TryGetValue(index, out MotionFrame frame)) return frame;
+
+        float time = sortedTimeKeys[index];
+        List<BodyData> bodies = timeDataMap[time];
+        Dictionary<int, BodyData> displayBodies = new Dictionary<int, BodyData>(bodies.Count);
+        foreach (BodyData body in bodies) displayBodies[body.id] = body;
+
+        if (TryDetectKsComposite(time, displayBodies, out KsCompositeState ksState))
+        {
+            bodies = AddMissingKsProxy(bodies, ksState);
+            foreach (BodyData body in bodies) displayBodies[body.id] = GetKsDisplayBody(body, ksState);
+        }
+
+        frame = new MotionFrame
+        {
+            Bodies = bodies,
+            DisplayBodies = displayBodies,
+            HasReference = TryGetDisplayedPositionReference(time, out Vector3 reference),
+            Reference = reference
+        };
+        motionFrames.Add(index, frame);
+        return frame;
+    }
+
+    private bool TryGetMotionEndpoints(int startIndex, int id, out Vector3 start, out Vector3 end)
+    {
+        start = end = Vector3.zero;
+        if (startIndex < 0 || startIndex >= sortedTimeKeys.Count - 1) return false;
+        int endIndex = startIndex + 1;
+        if (mergerBoundaries.TryGetValue(endIndex, out HashSet<int> participants) && participants.Contains(id)) return false;
+
+        MotionFrame from = GetMotionFrame(startIndex);
+        MotionFrame to = GetMotionFrame(endIndex);
+        if (!from.HasReference || !to.HasReference
+            || !from.DisplayBodies.TryGetValue(id, out BodyData first)
+            || !to.DisplayBodies.TryGetValue(id, out BodyData last)
+            || first.proxySourceId != last.proxySourceId) return false;
+
+        start = first.position - from.Reference;
+        end = last.position - to.Reference;
+        return IsFinite(start.sqrMagnitude) && IsFinite(end.sqrMagnitude);
+    }
+
+    private bool TryGetMotionSegment(int startIndex, int id, out MotionSegment segment)
+    {
+        segment = default;
+        if (!TryGetMotionEndpoints(startIndex, id, out Vector3 start, out Vector3 end)) return false;
+
+        Vector3 chord = end - start;
+        Vector3 incoming = TryGetMotionEndpoints(startIndex - 1, id, out Vector3 previous, out _)
+            ? start - previous
+            : chord;
+        Vector3 outgoing = TryGetMotionEndpoints(startIndex + 1, id, out _, out Vector3 following)
+            ? following - end
+            : chord;
+        segment = new MotionSegment(start, end, incoming, outgoing);
+        return true;
+    }
+
+    private void UpdateOrbitGeometry(int currentIndex)
+    {
+        int firstIndex = Mathf.Max(0, currentIndex - orbitPastFrames);
+        int lastIndex = Mathf.Min(sortedTimeKeys.Count - 1, currentIndex + orbitFutureFrames);
+        int steps = Mathf.Max(1, orbitSmoothSteps);
+
+        foreach (var orbit in activeOrbits)
+        {
+            LineRenderer line = orbit.Value;
+            if (!line.enabled) continue;
+            float sizeRatio = scaleMultiplier / sizeSliderMax;
+            line.startWidth = line.endWidth = DisplayLineWidth(orbitLineWidth * vectorScale * sizeRatio);
+
+            int id = orbit.Key;
+            int startIndex = currentIndex;
+            while (startIndex > firstIndex && TryGetMotionEndpoints(startIndex - 1, id, out _, out _))
+            {
+                startIndex--;
+            }
+
+            orbitPoints.Clear();
+            Vector3 end = Vector3.zero;
+            for (int index = startIndex; index < lastIndex; index++)
+            {
+                if (!TryGetMotionSegment(index, id, out MotionSegment segment)) break;
+                for (int step = 0; step < steps; step++)
+                {
+                    orbitPoints.Add(DisplayPosition(segment.Evaluate((float)step / steps)));
+                }
+                end = segment.End;
+            }
+
+            if (orbitPoints.Count > 0) orbitPoints.Add(DisplayPosition(end));
+            line.positionCount = orbitPoints.Count;
+            if (orbitPoints.Count > 0) line.SetPositions(orbitPoints.ToArray());
+        }
     }
 
     void LoadHistoryData(string[] lines)
@@ -2410,6 +2620,13 @@ public class CsvVisualizer : MonoBehaviour
             float.TryParse(values[7], NumberStyles.Float, ci, out y);
             float.TryParse(values[8], NumberStyles.Float, ci, out z);
             body.position = new Vector3(x, y, z);
+
+            if (values.Length > 9 && values[9].Trim() == "ks_chain_component_proxy")
+            {
+                body.proxySourceId = values.Length > 10 && int.TryParse(values[10], NumberStyles.Integer, ci, out int sourceId)
+                    ? sourceId
+                    : body.id;
+            }
 
             if (!timeDataMap.ContainsKey(body.time)) timeDataMap[body.time] = new List<BodyData>();
             timeDataMap[body.time].Add(body);
@@ -2722,15 +2939,20 @@ public class CsvVisualizer : MonoBehaviour
             sizeSlider.maxValue = sizeSliderMax;
             sizeSlider.wholeNumbers = false;
             
-            float midSize = (sizeSlider.minValue + sizeSlider.maxValue) / 2f;
-            sizeSlider.value = midSize;
-            scaleMultiplier = midSize;
+            sizeSlider.value = sizeSliderMax;
+            scaleMultiplier = sizeSliderMax;
             
             sizeSlider.onValueChanged.RemoveListener(OnSizeSliderChanged);
             if (!HasPersistentSliderListener(sizeSlider, nameof(OnSizeSliderChanged)))
             {
                 sizeSlider.onValueChanged.AddListener(OnSizeSliderChanged);
             }
+        }
+        if (opacitySlider != null)
+        {
+            opacitySlider.onValueChanged.RemoveListener(OnOpacitySliderChanged);
+            opacitySlider.onValueChanged.AddListener(OnOpacitySliderChanged);
+            OnOpacitySliderChanged(opacitySlider.value);
         }
         SetupPlayButton();
         SetupFollowModeUI();
@@ -2888,7 +3110,12 @@ public class CsvVisualizer : MonoBehaviour
         useCenterOfMass = !useCenterOfMass;
         UpdateToggleButtonText();
         
-        if (timeSlider != null) UpdateVisuals((int)timeSlider.value);
+        if (timeSlider != null)
+        {
+            int index = (int)timeSlider.value;
+            UpdateVisuals(index);
+            FitTabletopToFrame(index);
+        }
     }
 
     void UpdateToggleButtonText()
@@ -2974,6 +3201,7 @@ public class CsvVisualizer : MonoBehaviour
 
     public void ToggleFollowModeMenu()
     {
+        if (tabletopMode) return;
         if (isFollowMode)
         {
             ExitFollowMode(true);
@@ -2992,7 +3220,7 @@ public class CsvVisualizer : MonoBehaviour
 
     public void OnFollowBhSelected(int index)
     {
-        if (followBhDropdown == null || index <= 0 || timeSlider == null) return;
+        if (tabletopMode || followBhDropdown == null || index <= 0 || timeSlider == null) return;
 
         List<BodyData> currentFrameData = GetCurrentFrameData();
         int idIndex = index - 1;
@@ -3117,6 +3345,93 @@ public class CsvVisualizer : MonoBehaviour
         followBhDropdown.RefreshShownValue();
     }
 
+    void SetupBackgroundDropdown()
+    {
+        if (followBhDropdown == null || alternateSkyboxes.Length == 0 || RenderSettings.skybox == null) return;
+
+        selectableSkyboxes = alternateSkyboxes.Where(material => material != null
+            && material.HasProperty(SkyboxCubemap)
+            && material.GetTexture(SkyboxCubemap) is Cubemap).ToArray();
+        if (selectableSkyboxes.Length == 0) return;
+
+        originalSkybox = RenderSettings.skybox;
+        originalSkyboxReflection = RenderSettings.customReflectionTexture;
+        originalReflectionMode = RenderSettings.defaultReflectionMode;
+
+        backgroundDropdown = Instantiate(followBhDropdown, followBhDropdown.transform.parent, false);
+        backgroundDropdown.name = "BackgroundDropdown";
+        RectTransform rect = (RectTransform)backgroundDropdown.transform;
+        rect.anchoredPosition = new Vector2(195f, -128f);
+        rect.sizeDelta = new Vector2(170f, 36f);
+
+        List<string> options = new List<string> { "Sky: Starfield" };
+        options.AddRange(selectableSkyboxes.Select(material => $"Sky: {material.name}"));
+        if (QuestPassthroughBackground.IsSupported(mainCamera))
+        {
+            options.Add("Sky: Passthrough");
+        }
+        backgroundDropdown.onValueChanged = new Dropdown.DropdownEvent();
+        backgroundDropdown.ClearOptions();
+        backgroundDropdown.AddOptions(options);
+        backgroundDropdown.SetValueWithoutNotify(0);
+        backgroundDropdown.onValueChanged.AddListener(OnBackgroundSelected);
+        backgroundDropdown.gameObject.SetActive(true);
+    }
+
+    void OnBackgroundSelected(int index)
+    {
+        if (index == selectableSkyboxes.Length + 1)
+        {
+            if (passthroughBackground == null)
+            {
+                GameObject background = new GameObject("Quest Passthrough Background");
+                background.transform.SetParent(transform, false);
+                passthroughBackground = background.AddComponent<QuestPassthroughBackground>();
+            }
+            ApplyBackgroundReflection(null);
+            passthroughBackground.Show(mainCamera, EnterTabletopMode, OnPassthroughUnavailable);
+            return;
+        }
+
+        if (passthroughBackground != null)
+        {
+            passthroughBackground.Hide();
+        }
+        ExitTabletopMode();
+        selectedSkyboxIndex = index;
+        bool resumeSkyboxMotion = hasFollowSkyboxMotion;
+        RestoreFollowSkybox();
+
+        Material selectedSkybox = index == 0 ? originalSkybox : selectableSkyboxes[index - 1];
+        RenderSettings.skybox = selectedSkybox;
+        ApplyBackgroundReflection(selectedSkybox);
+
+        if (resumeSkyboxMotion)
+        {
+            BeginFollowSkyboxMotion(followSkyboxPreviousTargetPosition);
+        }
+    }
+
+    void ApplyBackgroundReflection(Material skybox)
+    {
+        bool useStarfieldReflection = skybox == null || skybox == originalSkybox || skybox == whiteRoomSkybox;
+        RenderSettings.customReflectionTexture = useStarfieldReflection
+            ? originalSkyboxReflection : skybox.GetTexture(SkyboxCubemap);
+        RenderSettings.defaultReflectionMode = skybox == originalSkybox
+            ? originalReflectionMode : UnityEngine.Rendering.DefaultReflectionMode.Custom;
+    }
+
+    void OnPassthroughUnavailable()
+    {
+        Material selectedSkybox = selectedSkyboxIndex == 0 ? originalSkybox : selectableSkyboxes[selectedSkyboxIndex - 1];
+        ApplyBackgroundReflection(selectedSkybox);
+        backgroundDropdown.SetValueWithoutNotify(selectedSkyboxIndex);
+        if (backgroundDropdown.captionText != null)
+        {
+            backgroundDropdown.captionText.text = "Passthrough failed";
+        }
+    }
+
     void CaptureFollowBackgroundAnchor(BodyData target, bool captureOriginalPositions)
     {
         if (target == null) return;
@@ -3150,7 +3465,7 @@ public class CsvVisualizer : MonoBehaviour
 
         if (captureOriginalPositions)
         {
-            BeginFollowSkyboxMotion(target);
+            BeginFollowSkyboxMotion(target.position);
         }
         else
         {
@@ -3181,16 +3496,16 @@ public class CsvVisualizer : MonoBehaviour
         UpdateFollowSkyboxMotion(targetPosition, currentTarget.velocity);
     }
 
-    void BeginFollowSkyboxMotion(BodyData target)
+    void BeginFollowSkyboxMotion(Vector3 targetPosition)
     {
         RestoreFollowSkybox();
-        if (!rotateSkyboxWhileFollowing || target == null || RenderSettings.skybox == null) return;
+        if (!rotateSkyboxWhileFollowing || RenderSettings.skybox == null) return;
         if (!RenderSettings.skybox.HasProperty("_Rotation")) return;
 
         followOriginalSkyboxMaterial = RenderSettings.skybox;
         followRuntimeSkyboxMaterial = new Material(followOriginalSkyboxMaterial);
         followSkyboxRotation = followRuntimeSkyboxMaterial.GetFloat("_Rotation");
-        followSkyboxPreviousTargetPosition = target.position;
+        followSkyboxPreviousTargetPosition = targetPosition;
         RenderSettings.skybox = followRuntimeSkyboxMaterial;
         hasFollowSkyboxMotion = true;
     }
@@ -3249,6 +3564,23 @@ public class CsvVisualizer : MonoBehaviour
 
     void OnDestroy()
     {
+        ExitTabletopMode(false);
+        if (tabletopPlacement != null) Destroy(tabletopPlacement);
+        if (tabletopControls != null) Destroy(tabletopControls);
+        if (passthroughBackground != null)
+        {
+            passthroughBackground.Hide();
+            Destroy(passthroughBackground.gameObject);
+        }
+        if (opacitySlider != null)
+        {
+            opacitySlider.onValueChanged.RemoveListener(OnOpacitySliderChanged);
+        }
+        if (backgroundDropdown != null)
+        {
+            backgroundDropdown.onValueChanged.RemoveListener(OnBackgroundSelected);
+            Destroy(backgroundDropdown.gameObject);
+        }
         RestoreFollowBackgrounds();
     }
 
@@ -3368,6 +3700,62 @@ public class CsvVisualizer : MonoBehaviour
         }
     }
     public void OnSizeSliderChanged(float value) { scaleMultiplier = value; if (timeSlider != null) UpdateVisuals((int)timeSlider.value); }
+
+    private void OnOpacitySliderChanged(float percent)
+    {
+        sphereOpacity = Mathf.Clamp01(percent / 100f);
+        if (opacityLabel != null)
+        {
+            opacityLabel.text = $"Opacity {sphereOpacity * 100f:0}%";
+        }
+
+        foreach (GameObject sphere in activeObjects.Values)
+        {
+            ApplySphereAppearance(sphere.GetComponent<MeshRenderer>());
+        }
+    }
+
+    private void ApplySphereAppearance(MeshRenderer sphereRenderer, Color? roleColor = null)
+    {
+        if (sphereRenderer == null) return;
+
+        Vector3? viewerPosition = mainCamera != null ? mainCamera.transform.position : (Vector3?)null;
+        UpdateSphereMaterial(sphereRenderer, viewerPosition);
+
+        sphereRenderer.GetPropertyBlock(sphereProperties);
+        Color color = roleColor ?? sphereProperties.GetColor(SphereBaseColor);
+        color.a = sphereOpacity;
+        sphereProperties.SetColor(SphereBaseColor, color);
+        sphereRenderer.SetPropertyBlock(sphereProperties);
+    }
+
+    private void UpdateSphereMaterial(MeshRenderer sphereRenderer, Vector3? viewerPosition)
+    {
+        if (sphereRenderer == null || !sphereRenderer.enabled) return;
+
+        Material material = sphereOpacity == 1f && opaqueSphereMaterial != null
+            ? opaqueSphereMaterial
+            : transparentSphereMaterial;
+        if (innerSphereMaterial != null && viewerPosition.HasValue
+            && IsInsideSphere(sphereRenderer, viewerPosition.Value))
+        {
+            material = innerSphereMaterial;
+        }
+
+        if (material != null && sphereRenderer.sharedMaterial != material)
+        {
+            sphereRenderer.sharedMaterial = material;
+        }
+    }
+
+    private static bool IsInsideSphere(MeshRenderer sphereRenderer, Vector3 viewerPosition)
+    {
+        Bounds localBounds = sphereRenderer.localBounds;
+        float radius = localBounds.extents.x;
+        Vector3 localOffset = sphereRenderer.transform.InverseTransformPoint(viewerPosition) - localBounds.center;
+        return localOffset.sqrMagnitude < radius * radius;
+    }
+
     public void OnEventSelected(int index)
     {
         if (isHandlingEventSelection) return;
@@ -3394,7 +3782,12 @@ public class CsvVisualizer : MonoBehaviour
                 {
                     RefreshFollowDropdown(GetCurrentFrameData());
                 }
-                if (timeSlider != null) UpdateVisuals((int)timeSlider.value);
+                if (timeSlider != null)
+                {
+                    int frameIndex = (int)timeSlider.value;
+                    UpdateVisuals(frameIndex);
+                    FitTabletopToFrame(frameIndex);
+                }
                 lastHandledEventSelection = index;
                 return;
             }
@@ -3433,6 +3826,7 @@ public class CsvVisualizer : MonoBehaviour
             {
                 timeSlider.SetValueWithoutNotify(startIndex);
                 UpdateVisuals(startIndex);
+                FitTabletopToFrame(startIndex);
             }
             FocusPlayerOnSelectedEvent(startIndex);
             if (followBhDropdown != null && followBhDropdown.gameObject.activeSelf)
@@ -3450,7 +3844,7 @@ public class CsvVisualizer : MonoBehaviour
 
     void FocusPlayerOnSelectedEvent(int timeIndex)
     {
-        if (!movePlayerCloserOnEventSelection || currentSelectedEvent == null || isFollowMode)
+        if (tabletopMode || !movePlayerCloserOnEventSelection || currentSelectedEvent == null || isFollowMode)
         {
             return;
         }
@@ -3532,6 +3926,11 @@ public class CsvVisualizer : MonoBehaviour
 
     public void ResetView()
     {
+        if (tabletopMode)
+        {
+            PositionControlPanel();
+            return;
+        }
         if (xrOriginTransform != null)
         {
             xrOriginTransform.position = resetXrOriginPosition;
@@ -3554,6 +3953,8 @@ public class CsvVisualizer : MonoBehaviour
     void UpdateVisuals(int timeIndex)
     {
         if (sortedTimeKeys.Count == 0 || timeIndex >= sortedTimeKeys.Count) return;
+        motionFrames.Clear();
+        orbitGeometryDirty = true;
         float currentTime = sortedTimeKeys[timeIndex];
         List<BodyData> currentFrameData = timeDataMap[currentTime];
 
@@ -3603,7 +4004,7 @@ public class CsvVisualizer : MonoBehaviour
 
             if (!activeObjects.ContainsKey(data.id))
             {
-                GameObject newObj = Instantiate(spherePrefab, transform);
+                GameObject newObj = Instantiate(spherePrefab, simulationVisuals);
                 newObj.name = $"BH_{data.id}";
                 
                 LineRenderer newLr = newObj.AddComponent<LineRenderer>();
@@ -3613,7 +4014,7 @@ public class CsvVisualizer : MonoBehaviour
                 newLr.enabled = false;
 
                 GameObject orbitObj = new GameObject($"Orbit_{data.id}");
-                orbitObj.transform.SetParent(transform);
+                orbitObj.transform.SetParent(simulationVisuals);
                 LineRenderer orbitLr = orbitObj.AddComponent<LineRenderer>();
                 orbitLr.useWorldSpace = true; 
                 orbitLr.material = new Material(Shader.Find("Sprites/Default"));
@@ -3623,7 +4024,7 @@ public class CsvVisualizer : MonoBehaviour
                 activeObjects.Add(data.id, newObj);
 
                 GameObject labelObj = new GameObject($"Label_{data.id}");
-                labelObj.transform.SetParent(transform);
+                labelObj.transform.SetParent(simulationVisuals);
                 TextMesh tm = labelObj.AddComponent<TextMesh>();
                 tm.anchor = TextAnchor.LowerCenter;
                 tm.alignment = TextAlignment.Center;
@@ -3641,13 +4042,14 @@ public class CsvVisualizer : MonoBehaviour
             
             GameObject obj = activeObjects[data.id];
             
-            Renderer rend = obj.GetComponent<Renderer>();
+            MeshRenderer sphereRenderer = obj.GetComponent<MeshRenderer>();
             LineRenderer lr = obj.GetComponent<LineRenderer>();
             bool isHiddenFollowTarget = isFollowMode && hideFollowTarget && data.id == followedBhId;
+            Color sphereColor = normalColor;
 
-            if (rend != null)
+            if (sphereRenderer != null)
             {
-                rend.enabled = !isHiddenFollowTarget;
+                sphereRenderer.enabled = !isHiddenFollowTarget;
             }
 
             if (isEventMode)
@@ -3673,7 +4075,7 @@ public class CsvVisualizer : MonoBehaviour
                         else targetColor = interloperColor;
                     }
 
-                    rend.material.color = targetColor; 
+                    sphereColor = targetColor;
                     lr.startColor = Color.cyan; 
                     lr.endColor = Color.blue;
                     lr.enabled = showVelocityArrows;
@@ -3683,11 +4085,6 @@ public class CsvVisualizer : MonoBehaviour
                     {
                         orbitLr.enabled = true;
                         
-                        float midSize = (sizeSliderMin + sizeSliderMax) / 2f;
-                        float sizeRatio = scaleMultiplier / midSize;
-                        orbitLr.startWidth = orbitLineWidth * vectorScale * sizeRatio;
-                        orbitLr.endWidth = orbitLineWidth * vectorScale * sizeRatio;
-
                         float totalFrames = orbitPastFrames + orbitFutureFrames;
                         float currentRatio = totalFrames > 0 ? (float)orbitPastFrames / totalFrames : 0.5f;
 
@@ -3705,7 +4102,7 @@ public class CsvVisualizer : MonoBehaviour
                 }
                 else 
                 { 
-                    rend.material.color = dimColor; 
+                    sphereColor = dimColor;
                     lr.enabled = false; 
                     lr.positionCount = 0; 
                     if (activeOrbits.TryGetValue(data.id, out LineRenderer orbitLr)) orbitLr.enabled = false;
@@ -3713,11 +4110,11 @@ public class CsvVisualizer : MonoBehaviour
             }
             else 
             { 
-                rend.material.color = normalColor; 
                 lr.enabled = false; 
                 lr.positionCount = 0;
                 if (activeOrbits.TryGetValue(data.id, out LineRenderer orbitLr)) orbitLr.enabled = false;
             }
+            ApplySphereAppearance(sphereRenderer, sphereColor);
 
             if (activeLabels.TryGetValue(data.id, out GameObject labelObject))
             {
@@ -3805,7 +4202,11 @@ public class CsvVisualizer : MonoBehaviour
                 }
             }
         }
-        foreach (var kvp in activeObjects) { kvp.Value.SetActive(currentIds.Contains(kvp.Key)); }
+        foreach (var kvp in activeObjects)
+        {
+            bool showBody = currentIds.Contains(kvp.Key) && (!tabletopMode || !isEventMode || eventIds.Contains(kvp.Key));
+            kvp.Value.SetActive(showBody);
+        }
         foreach (var kvp in activeLabels)
         {
             bool showLabel = currentIds.Contains(kvp.Key)

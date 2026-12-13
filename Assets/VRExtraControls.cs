@@ -9,6 +9,7 @@ public class VRExtraControls : MonoBehaviour
 
     public InputAction toggleUIAction;
     public InputAction rightStickAction;
+    internal bool SuspendVerticalMovement { get; set; }
 
     void OnEnable()
     {
@@ -39,7 +40,7 @@ public class VRExtraControls : MonoBehaviour
         bool isUiOpen = uiCanvas != null && uiCanvas.activeSelf;
         bool isTutorialOpen = tutorialCanvas != null && tutorialCanvas.activeSelf;
 
-        if (isUiOpen || isTutorialOpen)
+        if (SuspendVerticalMovement || isUiOpen || isTutorialOpen)
         {
             return;
         }
