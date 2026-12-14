@@ -73,7 +73,7 @@ BH-VR uses stored simulation snapshots for black-hole positions and velocities a
 
 ## Installation and useful tools
 
-Use [SideQuest](https://sidequestvr.com/) on Windows or macOS to install BH-VR. See the [installation guide](docs/installation.md) for USB setup and troubleshooting.
+See the [installation guide](docs/installation.md) for step-by-step instructions for Windows and macOS.
 
 ## Science Mode
 
