@@ -52,7 +52,7 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 | Reposition the panel | Aim the left controller at the grab bar on the panel and hold its **grip button** while you move it. Release the grip to place the panel. It stays upright and faces you. |
 | Restore your starting view | Select **Reset Camera** to reset your position and the panel. |
 
-### Playback and event selection
+### Playback, display and event selection
 
 ![BH-VR main panel with playback, event selection, Science, and Follow controls](screenshots/Panel.png)
 
@@ -63,18 +63,12 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 | **Speed** | Adjust the playback rate. The slider uses a logarithmic scale, with the initial speed at the midpoint. |
 | **Size** | Resize the black-hole spheres. Their diameters are scaled for visibility. |
 | **Opacity** | Lower the opacity to see objects behind a sphere. A faint green grid marks the surface when you move inside one. |
-| **Sky** | Choose **Starfield**, **Galactic Band**, **White Room**, or **Passthrough** on supported headsets. |
+| **Sky** | Choose a background from **Starfield**, **Galactic Band**, **White Room**, or **Passthrough** (on supported headsets). Passthrough shows your surroundings behind the simulation. |
+| **Place on Table** / **AR Size** | With **Passthrough** selected, choose **Place on Table**, aim the right controller and press the right trigger to show the simulation. If no table is detected, adjust the distance with the right thumbstick. **AR Size** scales the whole display in centimetres. Choose another background to restore movement and Follow Mode. |
 | **Pos: CoM / Pos: Raw** | Switch between cluster-centred and raw simulation coordinates. Exit Follow Mode first. |
 | **Follow Mode / Exit Follow** | Follow a black hole or an available binary centre of mass, then leave the follow view. |
 | **Science: ON/OFF** | Show or hide the data display when compatible science data are available. |
 | **Help** | Reopen the tutorial. |
-
-### Tabletop view with Passthrough
-
-1. Choose **Sky: Passthrough**. The simulation stays hidden until you place it.
-2. Select **Place on Table** and aim the right controller at the desired spot. If the app cannot detect a table, use the right thumbstick to adjust the distance.
-3. Press the right trigger to place the simulation. **AR Size** sets the overall size of the display in centimetres. **Size** adjusts the individual spheres.
-4. Choose another sky to return to VR and resume thumbstick movement and Follow Mode controls.
 
 ### Event colours
 
