@@ -1,8 +1,6 @@
 # BH-VR
 
-BH-VR is a virtual reality app for exploring black-hole dynamics in globular cluster simulations on a Meta Quest headset. Watch the black-hole population evolve, revisit individual encounters and mergers in 3D, and inspect the simulation data behind each event. See [Kawashima, McNeill & Lee (2026)](https://arxiv.org/abs/2611.37586) for the scientific background.
-
-The [BH-VR app](https://github.com/gkawa08/BH-VR/releases/latest) comes with a sample simulation you can explore as soon as you install it.
+BH-VR lets you explore black-hole dynamics in simulated globular clusters on Meta Quest. Watch encounters and mergers in 3D, then inspect the data behind each event. The app includes a sample simulation.
 
 ## Contents
 
@@ -22,11 +20,11 @@ The [BH-VR app](https://github.com/gkawa08/BH-VR/releases/latest) comes with a s
 
 | What to explore | What to look for |
 | --- | --- |
-| **Black holes in the cluster** | Play the simulation snapshots to see where black holes of different masses are located and how they move through the cluster. |
+| **Black holes in the cluster** | Track how black holes of different masses move through the cluster. |
 | **Three-body encounters** | A single black hole, called the **interloper**, encounters a binary. In an `EXCHANGE`, the interloper replaces one member of the binary. In a `TRANSIENT EXCHANGE`, the original pair ends up together again. |
-| **Binary black hole mergers** | Select `MERGE` to see the two black holes before the merger and the merger remnant afterwards. |
+| **Binary black hole mergers** | Select `MERGE` to see the binary before the merger and the remnant afterwards. |
 
-BH-VR uses stored simulation snapshots for black-hole positions and velocities and NBODY6 output logs for event times. The [Science Mode guide](docs/science-mode.md) explains how to interpret the data and graphics.
+BH-VR uses stored simulation snapshots for black-hole positions and velocities and NBODY6 output logs for event times. Trajectory lines show smoothed paths.
 
 ![Workflow from app download and tutorial to exploring cluster dynamics, exchanges, and mergers](docs/images/workflow-overview.png)
 
@@ -35,22 +33,22 @@ BH-VR uses stored simulation snapshots for black-hole positions and velocities a
 1. Download the BH-VR app (the file ending in `.apk`) from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest).
 2. Install the app on your Meta Quest using the [installation guide](docs/installation.md).
 3. Open **BH-VR** from **Unknown Sources**. Choose **EN** or **JP** and select **Start Exploring** at the end of the tutorial.
-4. Press **Play** to see the black holes move. The bundled sample loads automatically when no custom dataset is installed.
+4. Press **Play**.
 
 ## Basic controls
 
-For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and press **Play**. Watch the red interloper approach the two magenta members of the binary. Press **Stop** to pause. Use the `<` button to go back one snapshot or the `>` button to go forward one snapshot.
+Try **Select Event...** → **EXCHANGE**, then press **Play**. Watch the red interloper approach the magenta binary.
 
 ### Controller and panel
 
 | To do this | Use this control |
 | --- | --- |
-| Activate a button or slider | Point the controller ray at it and press the **trigger**. |
-| Hide or reopen the main panel | Press **A**. |
-| Move around the scene | Use the **left thumbstick** to move forward, backward, or sideways. |
-| Move up or down in the scene | Hide the panel with **A**, then push the **right thumbstick** up or down. |
-| Reposition the panel | Point the right controller at the panel’s grab bar. Hold the **right trigger** and move the controller to reposition the panel. Release the trigger to place it. The panel stays upright and faces you. |
-| Restore your starting view | Select **Reset Camera** to reset your position and the panel. |
+| Select a control | Point at it and press the **trigger**. |
+| Show or hide the panel | Press **A**. |
+| Reposition the panel | Aim at the grab bar and hold the **right trigger** to drag the panel. |
+| Move around | Use the **left thumbstick**. |
+| Move up or down | Hide the panel with **A**, then use the **right thumbstick**. |
+| Reset your view and panel | Select **Reset Camera**. |
 
 ### Playback, display and event selection
 
@@ -58,60 +56,42 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 
 | Control | Action |
 | --- | --- |
-| **Play / Stop** | Start or pause playback. Playback loops after the final snapshot. |
-| **Timeline** | Drag the slider to jump to a specific time. |
-| `<` (previous snapshot) | Go back one snapshot. |
-| `>` (next snapshot) | Go forward one snapshot. |
-| **Select Event...** | Choose an exchange, transient exchange, or merger. The timeline jumps to shortly before the event and the participants are highlighted. |
-| **Speed** | Adjust the playback rate. The slider uses a logarithmic scale, with the initial speed at the midpoint. |
-| **Size** | Resize the black-hole spheres. Their diameters are scaled for visibility. |
-| **Opacity** | Lower the opacity to see objects behind a sphere. A faint green grid marks the surface when you move inside one. |
-| **Sky** | Choose a background from **Starfield**, **Galactic Band**, **White Room**, or **Passthrough** (on supported headsets). Passthrough shows your surroundings behind the simulation. |
-| **Place on Table** / **AR Size** | With **Passthrough** selected, choose **Place on Table**, aim the right controller and press the right trigger to show the simulation. If no table is detected, adjust the distance with the right thumbstick. **AR Size** scales the whole display in centimetres. Choose another background to restore movement and Follow Mode. |
-| **Pos: CoM / Pos: Raw** | Switch between cluster-centred and raw simulation coordinates. Exit Follow Mode first. |
-| **Follow Mode / Exit Follow** | Follow a black hole or an available binary centre of mass, then leave the follow view. |
-| **Science: ON/OFF** | Show or hide the data display when compatible science data are available. |
-| **Help** | Reopen the tutorial. |
+| **Play / Stop**, **Timeline** | Drag the timeline to jump to a time. Pause with **Stop**, then press `<` for the previous snapshot or `>` for the next. |
+| **Select Event...** | Jump to just before an encounter or merger. |
+| **Size** and **Opacity** | Adjust sphere size and transparency. Sphere sizes are exaggerated for visibility. |
+| **Sky** | Choose **Starfield**, **Galactic Band**, **White Room**, or **Passthrough**. Passthrough shows your surroundings. |
+| **Place on Table** | In **Passthrough**, select **Place on Table**, aim at a table and press the **right trigger**. **AR Size** scales the whole simulation. Switch backgrounds to resume movement and Follow Mode. |
+| **Pos: CoM / Pos: Raw** | Exit Follow Mode to switch between cluster-centred and raw simulation coordinates. |
+| **Follow Mode** | Follow a black hole or a binary’s centre of mass. |
 
 ### Event colours
 
 | Colour | Black hole shown |
 | --- | --- |
-| **Black** | Any black hole when no event is selected. |
 | **Magenta** | A member of the original binary in an exchange or a pre-merger pair. |
 | **Red** | The interloper in an `EXCHANGE` or any temporary interloper in a `TRANSIENT EXCHANGE`. |
 | **Cyan** | The merger remnant after a `MERGE` event. |
 | **Orange** | A member of the original pair in a `TRANSIENT EXCHANGE`. |
 
-Selecting an event can bring you closer to the participants and move the panel with you. The first selection can also reduce the sphere size. The trajectory lines show smoothed paths around the selected event.
-
-Other black holes are dimmed while an event is selected. If you hide the panel, the event countdown remains visible in the scene.
-
 ## Installation and useful tools
 
-On Windows or macOS, use [SideQuest](https://sidequestvr.com/) to check your USB connection and install BH-VR. Open **Unknown Sources** in your Quest app library to launch the app. The guide also covers USB permissions, troubleshooting and how to return to the sample after loading your own data.
-
-[Read the installation guide](docs/installation.md)
+Use [SideQuest](https://sidequestvr.com/) on Windows or macOS to install BH-VR. See the [installation guide](docs/installation.md) for USB setup and troubleshooting.
 
 ## Science Mode
 
-Select an event and turn **Science** on. Point at the output and scroll with the thumbstick, or hold the trigger and drag. Depending on the available data, you can inspect participant IDs and masses, compare measurements before and after the event, and examine quantities such as orbital parameters and binding energy. The guide explains the difference between simulation logs, snapshot measurements, derived quantities, model references, and matched records, with worked exchange and merger examples.
+Select an event and turn **Science** on to inspect available data such as masses, velocities and orbital properties. Point at the panel and scroll with the thumbstick, or hold the trigger and drag.
 
-[Read the Science Mode guide](docs/science-mode.md)
+[See worked examples of an exchange and a merger](docs/science-mode.md)
 
 ## Use your own NBODY6 data
 
-Use the Python converter with compatible HDF5 snapshots and event logs from the same run. Download [`nbody_bh_data.py`](https://github.com/gkawa08/BH-VR/releases/latest) and run `python3 nbody_bh_data.py`. Follow the prompts to select your files and name the dataset.
+Run [`nbody_bh_data.py`](https://github.com/gkawa08/BH-VR/releases/latest) with HDF5 snapshots and event logs from the same simulation. Launch BH-VR once to create `files/NBODY_data/` on Quest, then transfer the dataset using ADB or SideQuest.
 
-Launch BH-VR once to create `files/NBODY_data/` on Quest. Use the converter’s ADB transfer option or copy `manifest.json` and the CSV files it lists directly into that directory. Restart BH-VR and check the **Data** label for the name you chose.
-
-[Read the custom data guide](docs/custom-data.md)
+[Prepare and transfer your dataset](docs/custom-data.md)
 
 ## Unity development
 
-Open this repository in Unity **6000.0.57f1** with Android Build Support to edit the scene, controls, or visualisation and build your own version of the app. The development guide covers the Unity version and Android setup, the main scripts, Quest builds, and a checklist for verifying a clean setup.
-
-[Read the Unity development guide](docs/development.md)
+To build BH-VR, open the project in Unity **6000.0.57f1** with Android Build Support. See the [Unity development guide](docs/development.md).
 
 ## Citation
 
