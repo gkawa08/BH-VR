@@ -37,8 +37,6 @@ BH-VR uses stored simulation snapshots for black-hole positions and velocities a
 
 ## Basic controls
 
-Try **Select Event...** → **EXCHANGE**, then press **Play**. Watch the red interloper approach the magenta binary.
-
 ### Controller and panel
 
 | To do this | Use this control |
