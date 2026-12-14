@@ -39,7 +39,7 @@ BH-VR uses stored simulation snapshots for black-hole positions and velocities a
 
 ## Basic controls
 
-For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and press **Play**. Watch the red interloper approach the two magenta members of the binary. Pause and use **&lt; / &gt;** to compare individual snapshots around the encounter.
+For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and press **Play**. Watch the red interloper approach the two magenta members of the binary. Press **Stop** to pause. Use the `<` button to go back one snapshot or the `>` button to go forward one snapshot.
 
 ### Controller and panel
 
@@ -58,7 +58,10 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 
 | Control | Action |
 | --- | --- |
-| **Play / Stop**, **Timeline**, **&lt; / &gt;** | Start or stop playback, jump to a time, or step through stored frames. Playback loops after the final frame. |
+| **Play / Stop** | Start or pause playback. Playback loops after the final snapshot. |
+| **Timeline** | Drag the slider to jump to a specific time. |
+| `<` (previous snapshot) | Go back one snapshot. |
+| `>` (next snapshot) | Go forward one snapshot. |
 | **Select Event...** | Choose an exchange, transient exchange, or merger. The timeline jumps to shortly before the event and the participants are highlighted. |
 | **Speed** | Adjust the playback rate. The slider uses a logarithmic scale, with the initial speed at the midpoint. |
 | **Size** | Resize the black-hole spheres. Their diameters are scaled for visibility. |
