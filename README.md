@@ -23,7 +23,7 @@ The [BH-VR app](https://github.com/gkawa08/BH-VR/releases/latest) comes with a s
 | What to explore | What to look for |
 | --- | --- |
 | **Black holes in the cluster** | Play the simulation snapshots to see where black holes of different masses are located and how they move through the cluster. |
-| **Binary–single encounters** | A single black hole, called the **interloper**, encounters a binary. In an `EXCHANGE`, the interloper replaces one member of the binary. In a `TRANSIENT EXCHANGE`, the original pair ends up together again. |
+| **Three-body encounters** | A single black hole, called the **interloper**, encounters a binary. In an `EXCHANGE`, the interloper replaces one member of the binary. In a `TRANSIENT EXCHANGE`, the original pair ends up together again. |
 | **Binary black hole mergers** | Select `MERGE` to see the two black holes before the merger and the merger remnant afterwards. |
 
 BH-VR uses stored simulation snapshots for black-hole positions and velocities and NBODY6 output logs for event times. The [Science Mode guide](docs/science-mode.md) explains how to interpret the data and graphics.

@@ -6,7 +6,7 @@ Point the controller ray at the Science Mode output and use the thumbstick to sc
 
 ## Event display examples
 
-### Binary–single exchange
+### Three-body encounter with an exchange
 
 <table width="100%">
   <thead>
