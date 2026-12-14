@@ -125,41 +125,4 @@ For a clean-machine test, check installation, tutorial, sample playback, event s
 
 ## Controls reference
 
-| Control | What it does |
-|---|---|
-| **Help** | Reopens the English/Japanese tutorial. |
-| **Science: ON/OFF** | Shows or hides Science Mode. The detailed panel appears when an event is selected and compatible science data are loaded. |
-| **Follow Mode** | Opens a target list. Select an available black hole or a selected event's binary centre of mass. Press **Exit Follow** to leave the mode. |
-| **Select Event...** | Lists exchange, transient-exchange, and merger events whose participants can be represented from the loaded history. |
-| **Timeline** | Selects a stored simulation frame directly. |
-| **&lt; / &gt;** | Moves backward or forward by one stored frame. |
-| **Speed** | Changes playback from the configured minimum to maximum steps per second on a logarithmic scale. The middle position uses the configured initial speed. |
-| **Size** | Changes only the visual scale of the black-hole spheres. |
-| **Pos: CoM / Pos: Raw** | Switches between cluster centre-of-mass-relative positions and raw simulation coordinates. This button is disabled while Follow Mode is active. |
-| **Reset Camera** | Restores the XR rig and the main panel to their initial poses. |
-| **Play / Stop** | Starts or stops playback. Playback loops to the first stored frame after the last frame. |
-
-Selecting an event moves playback to a short pre-event lead-in. In the bundled scene it can also move the player closer to the event, move the panel by the same translation, and reduce the black-hole display size on the first event selection. These behaviours are configurable in the `CsvVisualizer` Inspector.
-
-### Controller and panel actions
-
-- The controller ray and trigger operate the UI.
-- The controller **Primary Button** toggles the main UI. The bundled scene labels this action as **A**.
-- When the main UI is closed, the right thumbstick's vertical axis moves the XR rig vertically.
-- The main panel has an XR grab interaction. While it is held, it turns to face the player and remains upright; it faces the player again when released.
-- When an event is selected while the panel is hidden, a world-space event countdown or completion message remains visible.
-
-### Colors and event graphics
-
-The current defaults in `CsvVisualizer` are:
-
-| Display | Default color or behaviour |
-|---|---|
-| Black hole with no selected event role | Black |
-| Selected binary member | Magenta |
-| Incoming/interloping black hole | Red |
-| Post-merge remnant | Cyan |
-| Transient-exchange participant | Orange |
-| Other objects during a selected event | Dimmed |
-| Trajectory | Smoothed line using configurable past and future frame windows |
-| Scale bar | Camera-facing world-space bar; its label and length are configurable |
+See [Basic controls](../README.md#basic-controls) for controller actions, playback, event colours, and tabletop placement.

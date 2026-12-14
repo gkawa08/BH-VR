@@ -47,6 +47,9 @@ If Unity reports a missing dependency or asks to upgrade the project, first comp
 |---|---|
 | `Assets/Scenes/SampleScene.unity` | Main XR scene and UI wiring. |
 | `Assets/CsvVisualizer.cs` | Dataset loading, playback, event visualization, UI actions, follow modes, and Science Mode display. |
+| `Assets/CsvVisualizer.Tabletop.cs` | Tabletop controls, display scaling and switching between tabletop and VR. |
+| `Assets/QuestPassthroughBackground.cs` | Checks headset support and activates the passthrough layer. |
+| `Assets/QuestTabletopPlacement.cs` | Right-controller placement and manual distance adjustment. |
 | `Assets/ScienceModeData.cs` | Science CSV parsing and event/snapshot matching. |
 | `Assets/TutorialController.cs` | Two-page English/Japanese tutorial, Help behaviour, layout, and legend graphics. |
 | `Assets/VRExtraControls.cs` | Main-UI toggle and right-stick vertical movement. |

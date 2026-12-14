@@ -69,6 +69,8 @@ The panel keeps three distinct time concepts:
 - **Current playback time** is the frame currently displayed by Unity.
 - **PRE/POST snapshot times** are the nearest complete HDF5 snapshots selected on either side of the event within the configured search window.
 
+During playback, BH-VR interpolates sphere positions along curves between stored snapshots. Use the timeline or step buttons to inspect the stored frames. The PRE and POST measurements come from the selected snapshots.
+
 The event usually occurs between stored snapshots. PRE and POST are fixed measurements bracketing the event; they do not switch when the playback cursor crosses the event time.
 
 ## View and follow frames

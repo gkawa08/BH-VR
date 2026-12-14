@@ -125,7 +125,7 @@ MyCluster/
 | `bh_events.csv` | Parsed merger, escape-log, net exchange, and transient-exchange records. The Unity event menu currently displays only merger and exchange-family records. |
 | `science_events.csv` | Resolved exchange, transient-exchange, and merger measurements used by Science Mode. |
 | `science_cluster_dynamics.csv` | Snapshot time, tidal radius, half-mass radius, centre, centre velocity, RMS speed, dispersion, and quality fields. |
-| `nbody_pipeline_report.json` | Detailed diagnostics for the conversion; it is not a runtime dependency, but it is transferred with the dataset folder for traceability. |
+| `nbody_pipeline_report.json` | Local conversion diagnostics. The automatic Quest transfer sends the manifest and the CSV files it lists. |
 
 The current Unity loader accepts dataset format version `1` with these exact units:
 
@@ -145,7 +145,7 @@ Review `nbody_pipeline_report.json`, especially:
 - skipped exchange or merger science records;
 - failure reasons and exchange-group diagnostics.
 
-This folder is the visualization dataset; it does not contain the original HDF5 input. Keep the files together for transfer and retain the source simulation separately.
+This folder is the visualization dataset; it does not contain the original HDF5 input. Keep the report with your local dataset and retain the source simulation separately.
 
 An event may remain available in the standard display even when detailed Science Mode measurements cannot be resolved. The converter records the reason rather than inventing a value.
 
