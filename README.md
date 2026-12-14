@@ -11,6 +11,7 @@ BH-VR lets you explore black-hole dynamics in simulated globular clusters on Met
 - [Science Mode](#science-mode)
 - [Use your own NBODY6 data](#use-your-own-nbody6-data)
 - [Unity development](#unity-development)
+- [Future extensions](#future-extensions)
 - [Citation](#citation)
 - [Support and contributing](#support-and-contributing)
 
@@ -90,6 +91,10 @@ Run [`nbody_bh_data.py`](https://github.com/gkawa08/BH-VR/releases/latest) with 
 ## Unity development
 
 To build BH-VR, open the project in Unity **6000.0.57f1** with Android Build Support. See the [Unity development guide](docs/development.md).
+
+## Future extensions
+
+- **Sonification (WIP)** — Explore black-hole dynamics through sound.
 
 ## Citation
 
