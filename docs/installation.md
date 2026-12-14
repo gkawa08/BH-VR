@@ -6,64 +6,61 @@ Install BH-VR from a Mac or Windows computer and explore the sample simulation o
 
 ## 1. Prepare the headset and computer
 
-You need:
+These steps use [SideQuest](https://sidequestvr.com/) on Windows or macOS. You can also [install from the headset](#install-from-the-headset) or [use ADB](#install-with-adb).
 
-- A Meta Quest headset with its controllers.
-- A computer with an internet connection.
-- A USB cable that supports data transfer; Thunderbolt is not required.
-- The BH-VR app from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest). Under **Assets**, choose the file ending in `.apk`. For v5.0, this is `BH-VR_v5.apk`.
-
-If you plan to install BH-VR inside the headset, use one of these tools to copy the installation file.
-
-| Computer | File-transfer method |
-|---|---|
-| **Windows** | Use the built-in File Explorer after allowing USB file access on the headset. No additional file-transfer application is normally needed. |
-| **Mac** | Use an Android file-transfer tool such as [ADB](https://developer.android.com/tools/adb), [OpenMTP](https://openmtp.ganeshrvel.com/), or [SideQuest](https://sidequestvr.com/). Finder alone does not provide this MTP file-transfer workflow. |
-
-You can also [install BH-VR directly from your computer](#alternative-install-from-the-computer) with SideQuest or Android Debug Bridge (ADB).
-
-For ADB-based installation, enable developer mode and follow Meta's current [headset setup instructions](https://developers.meta.com/horizon/documentation/unity/unity-env-device-setup/). Windows users should also check the ADB driver requirements in that guide. For the Files-app route, follow any installation-permission prompts shown by the headset; availability and menu names depend on its OS version and settings.
+1. Enable **Developer Mode** on your Quest using [Meta’s headset setup instructions](https://developers.meta.com/horizon/documentation/unity/unity-env-device-setup/). On Windows, check whether you need the USB driver listed there.
+2. Install the **SideQuest Advanced Installer** on your computer. This version lets you install an app from a local file.
+3. Download the BH-VR app from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest). Under **Assets**, choose the file ending in `.apk`. For v5.0, this is `BH-VR_v5.apk`.
 
 ## 2. Connect the headset
 
-1. Turn on and unlock the headset.
-2. Connect it to the computer with the USB data cable.
-3. Put on the headset and allow USB file/data access when prompted.
-4. Open the headset's internal storage in Windows File Explorer or in your Mac transfer application.
+1. Open SideQuest on your computer. Turn on your Quest and unlock it.
+2. Connect the headset with a USB cable that supports data transfer. On a Mac, allow the accessory to connect if prompted.
+3. Put on the headset and select **Allow** when asked to allow USB debugging for your computer.
+4. Check that SideQuest shows your headset as connected. If it doesn’t, check Developer Mode, the cable and any pending prompts in the headset.
 
-If you use ADB or SideQuest instead, enable developer mode, approve this computer's USB-debugging authorization inside the headset, and check that the application recognizes the device. With ADB, run:
-
-   ```bash
-   adb devices
-   ```
-
-An authorized device is listed with status `device`. If it is `unauthorized`, approve the request inside the headset. If no device is listed, check the cable, developer mode, and, on Windows, the device driver.
-
-USB file access and USB-debugging authorization are separate permissions. Allow file/data access inside the headset when using Windows File Explorer or OpenMTP. USB debugging is needed for ADB and SideQuest. On macOS, the headset does not need to appear in Finder for those tools to work.
+USB file access and USB debugging are separate permissions. SideQuest needs USB debugging. On macOS, you can continue even if the headset does not appear in Finder.
 
 ## 3. Install BH-VR
 
+In SideQuest, choose **Install APK file from folder on computer** and select the file you downloaded. Wait for the installation to finish before disconnecting your Quest.
+
+## 4. Launch and try the sample
+
+1. In the Quest app library, open **Unknown Sources** and launch **BH-VR**. Older versions may appear as **NBodyVis**.
+2. Choose **EN** or **JP** in the two-page tutorial.
+3. Select **Start Exploring**.
+4. Press **Play**.
+5. Select an event, inspect its participants, then try **Science** and **Follow Mode**.
+
+BH-VR automatically loads the sample simulation when you have no custom dataset installed.
+
+## Other ways to install BH-VR
+
 ### Install from the headset
 
-1. On Windows, use File Explorer to copy the downloaded `.apk` file to the headset's `Download` folder. On Mac, use an Android file-transfer tool such as **ADB**, **OpenMTP**, or **SideQuest**.
+1. Connect your Quest by USB and allow file access in the headset. On Windows, use File Explorer to copy the downloaded `.apk` file to the headset's `Download` folder. On Mac, use an Android file-transfer tool such as **ADB**, **OpenMTP**, or **SideQuest**.
 2. Put on the headset, open its **Files** app, and find the file in **Downloads**.
 3. Select the file. If the installer does not open, use the file’s three-dot menu and choose **Open with** → **Package Installer** or **Package Manager**.
 4. Select **Install** and follow the headset's permission prompts.
 5. After installation finishes, open the app from the sideloaded/unknown-source applications section.
 
-The available menus depend on your headset software. If you cannot open the installer, use the computer-based method below.
+The available menus depend on your headset software. If you cannot open the installer, use the SideQuest or ADB.
 
 The Files-app installation route is described in [SideQuest's headset-installation instructions](https://sidequestvr.com/app/9473/sidequest-inside-); see also [AnExplorer's Meta Quest System Files instructions](https://anexplorer.io/install/apk-on-vr-headset).
 
-### Alternative: install from the computer
+### Install with ADB
 
-In **SideQuest**, choose **Install APK** and select the downloaded file.
+Enable Developer Mode and authorize USB debugging as described above. You can check the connection from the terminal without opening SideQuest.
 
-If you prefer the command line, install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Open a terminal in the folder where you downloaded BH-VR and run the following command for v5.0.
+Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Open a terminal in the folder where you downloaded BH-VR and run these commands for v5.0, one at a time.
 
 ```bash
+adb devices
 adb install BH-VR_v5.apk
 ```
+
+Check that `adb devices` lists your Quest as `device` before running the install command. If it shows `unauthorized`, approve the request in the headset.
 
 Substitute the filename of your release if it differs. On Windows, PowerShell users running ADB from its extracted folder may need `./adb.exe` in place of `adb`. If Platform Tools is not on PATH on macOS, use `./adb` from its folder or its full path.
 
@@ -74,16 +71,6 @@ adb install -r BH-VR_v5.apk
 ```
 
 If installation reports an incompatible signature, do not uninstall the existing app before backing up any imported data you want to keep. A build made on another computer may use a different signing key; see [signing and installed data](development.md#signing-and-installed-data).
-
-## 4. Launch and try the sample
-
-1. Open the headset's sideloaded/unknown-source applications section and launch **BH-VR**. Older versions may appear as **NBodyVis**.
-2. Choose **EN** or **JP** in the two-page tutorial.
-3. Select **Start Exploring**.
-4. Press **Play**.
-5. Select an event, inspect its participants, then try **Science** and **Follow Mode**.
-
-BH-VR automatically loads the sample simulation when you have no custom dataset installed.
 
 ## Return to the bundled sample
 
