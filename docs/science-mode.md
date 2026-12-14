@@ -2,9 +2,20 @@
 
 [Back to the README](../README.md) · [Installation](installation.md) · [Use your own data](custom-data.md) · [Unity development](development.md)
 
-Point the controller ray at the Science Mode output and use the thumbstick to scroll. You can also hold the trigger and drag the output.
+Choose an event under **Select Event...** and turn **Science** on. Point at the panel and scroll with the thumbstick, or hold the trigger and drag.
+
+Start with the [event examples](#event-display-examples), then check [where each value comes from](#sources-of-displayed-values) or [why a measurement is missing](#missing-measurements-and-limitations).
 
 ## Event display examples
+
+Compare the IDs in **PRE** and **POST** to see what changed. These examples come from the [bundled simulation](../Assets/StreamingAssets/NBODYVR_Data/science_events.csv). Times are in Myr.
+
+| Event and log time | PRE snapshot | POST snapshot |
+|---|---|---|
+| `EXCHANGE` at 469.209 | 467.623 — binary 108659 + 143871 | 469.891 — binary 108659 + 165870 |
+| `MERGE` at 539.579 | 537.992 — binary 86307 + 178606 | 540.262 — remnant 178606 |
+
+In the exchange, **165870** is the interloper. It replaces **143871**, while **108659** stays in the binary. In the merger, the remnant retains one progenitor’s ID.
 
 ### Three-body encounter with an exchange
 
@@ -51,7 +62,7 @@ Point the controller ray at the Science Mode output and use the thumbstick to sc
 
 ## Sources of displayed values
 
-Science Mode exposes how an event record is connected to discrete simulation snapshots. Its panel explicitly labels the origin of displayed values:
+The labels on the panel identify the source of each value.
 
 | Label | Meaning |
 |---|---|
@@ -63,15 +74,9 @@ Science Mode exposes how an event record is connected to discrete simulation sna
 
 ## Event time, playback time, and snapshot time
 
-The panel keeps three distinct time concepts:
+**Event time** comes from the NBODY6 log. **PRE** and **POST** use the nearest complete snapshots on either side of the event within the search window. In the exchange above, the first complete snapshot after the encounter is 0.682 Myr later.
 
-- **Event time** is parsed from the NBODY6 log and converted to Myr.
-- **Current playback time** is the frame currently displayed by Unity.
-- **PRE/POST snapshot times** are the nearest complete HDF5 snapshots selected on either side of the event within the configured search window.
-
-During playback, BH-VR interpolates sphere positions along curves between stored snapshots. Use the timeline or step buttons to inspect the stored frames. The PRE and POST measurements come from the selected snapshots.
-
-The event usually occurs between stored snapshots. PRE and POST are fixed measurements bracketing the event; they do not switch when the playback cursor crosses the event time.
+**Playback time** changes as you move along the timeline. BH-VR interpolates positions between snapshots, but the PRE and POST measurements stay fixed. Pause and use `<` or `>` to inspect individual snapshots.
 
 ## View and follow frames
 
@@ -146,7 +151,7 @@ the converter attempts to identify:
 
 The event menu moves to a lead-in frame, highlights the original binary in magenta and the interloper in red, and displays their trajectory segments. The detailed panel shows both fixed PRE and POST measurements at once.
 
-Several raw exchange diagnostics close in time can be grouped. If the group begins and ends with the same pair, the converter classifies it as `TRANSIENT EXCHANGE`, retains the temporary participant IDs, and does not invent net incoming or outgoing members. Exchange interactions and the statistical hardening of energetic binaries are discussed by [Heggie (1975)](https://doi.org/10.1093/mnras/173.3.729).
+Several raw exchange diagnostics close in time can be grouped. If the group begins and ends with the same pair, the converter classifies it as `TRANSIENT EXCHANGE`, retains the temporary participant IDs, and leaves the net incoming and outgoing IDs blank. Exchange interactions and the statistical hardening of energetic binaries are discussed by [Heggie (1975)](https://doi.org/10.1093/mnras/173.3.729).
 
 ## Merger records
 
