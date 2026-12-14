@@ -79,7 +79,7 @@ See the [installation guide](docs/installation.md) for step-by-step instructions
 
 Select an event and turn **Science** on to inspect available data such as masses, velocities and orbital properties. Point at the panel and scroll with the thumbstick, or hold the trigger and drag.
 
-[See worked examples of an exchange and a merger](docs/science-mode.md)
+[Read the Science Mode guide](docs/science-mode.md)
 
 ## Use your own NBODY6 data
 
