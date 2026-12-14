@@ -86,7 +86,7 @@ Other black holes are dimmed while an event is selected. If you hide the panel, 
 
 ## Installation and useful tools
 
-Follow the steps for Windows or macOS to connect your headset, install BH-VR and launch the sample. The guide also covers USB permissions, troubleshooting and how to return to the sample after loading your own data.
+On Windows or macOS, use [SideQuest](https://sidequestvr.com/) to check your USB connection and install BH-VR. Open **Unknown Sources** in your Quest app library to launch the app. The guide also covers USB permissions, troubleshooting and how to return to the sample after loading your own data.
 
 [Read the installation guide](docs/installation.md)
 
