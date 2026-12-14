@@ -49,7 +49,7 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 | Hide or reopen the main panel | Press **A**. |
 | Move around the scene | Use the **left thumbstick** to move forward, backward, or sideways. |
 | Move up or down in the scene | Hide the panel with **A**, then push the **right thumbstick** up or down. |
-| Reposition the panel | Aim the left controller at the grab bar on the panel and hold its **grip button** while you move it. Release the grip to place the panel. It stays upright and faces you. |
+| Reposition the panel | Point the right controller at the panel’s grab bar. Hold the **right trigger** and move the controller to reposition the panel. Release the trigger to place it. The panel stays upright and faces you. |
 | Restore your starting view | Select **Reset Camera** to reset your position and the panel. |
 
 ### Playback, display and event selection
