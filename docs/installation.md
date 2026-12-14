@@ -2,18 +2,13 @@
 
 [Back to the README](../README.md) · [Use your own data](custom-data.md) · [Unity development](development.md) · [Science Mode](science-mode.md)
 
-Download the **BH-VR app** from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest). Under **Assets**, choose the file ending in `.apk`. The app includes a sample simulation.
-
-| How do you want to install the app? | What you need |
-|---|---|
-| [Install from your computer](#1-prepare-the-headset-and-computer) | SideQuest on Windows or macOS |
-| [Copy the file and install from the headset](#install-from-the-headset) | File Explorer on Windows or OpenMTP on macOS, if your Quest can open the installer |
-| [Use the command line](#install-with-adb) | Android SDK Platform Tools |
+Use **SideQuest on Windows or macOS** to install BH-VR and explore the included sample simulation. You’ll need a USB cable that supports data transfer.
 
 ## 1. Prepare the headset and computer
 
 1. Enable **Developer Mode** using [Meta’s headset setup instructions](https://developers.meta.com/horizon/documentation/unity/unity-env-device-setup/). On Windows, check the USB driver requirements.
 2. Install the [SideQuest Advanced Installer](https://sidequestvr.com/setup-howto) on your computer.
+3. Download the **BH-VR app** from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest). Under **Assets**, choose the file ending in `.apk`.
 
 ## 2. Connect the headset
 
@@ -37,6 +32,8 @@ In SideQuest, select **Install APK file from folder on computer** and choose the
 
 ## Other ways to install BH-VR
 
+If you prefer to install BH-VR without SideQuest, download the app from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest) and use one of the methods below.
+
 ### Install from the headset
 
 1. Connect your Quest by USB and allow **file access** in the headset.
@@ -48,7 +45,7 @@ If your Quest does not offer an installer, [use SideQuest](#1-prepare-the-headse
 
 ### Install with ADB
 
-Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Enable Developer Mode, connect the headset by USB and approve USB debugging. SideQuest is optional for this method.
+Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Enable Developer Mode, connect the headset by USB and approve USB debugging.
 
 From the folder containing the downloaded file, run `adb devices`. Once the Quest appears as `device`, run the following command with your downloaded filename.
 
