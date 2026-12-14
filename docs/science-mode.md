@@ -6,7 +6,7 @@ Point the controller ray at the Science Mode output and use the thumbstick to sc
 
 ## Event display examples
 
-### Exchange event
+### Binary–single exchange
 
 <table width="100%">
   <thead>
@@ -21,13 +21,13 @@ Point the controller ray at the Science Mode output and use the thumbstick to sc
       <td width="50%" align="center"><img src="../screenshots/Exchange_after.png" alt="BH-VR display immediately after an exchange event" width="100%"></td>
     </tr>
     <tr>
-      <td width="50%">The original binary members are magenta and the incoming 'interloper' is red.</td>
-      <td width="50%">The post-event state is shown after the recorded exchange.</td>
+      <td width="50%">The two members of the original binary are magenta. The single black hole that encounters them, the <strong>interloper</strong>, is red.</td>
+      <td width="50%">The interloper has replaced one member of the original binary.</td>
     </tr>
   </tbody>
 </table>
 
-### Merge event
+### Binary black hole merger
 
 <table width="100%">
   <thead>
@@ -42,8 +42,8 @@ Point the controller ray at the Science Mode output and use the thumbstick to sc
       <td width="50%" align="center"><img src="../screenshots/Merge_after.png" alt="BH-VR display immediately after a merger" width="100%"></td>
     </tr>
     <tr>
-      <td width="50%">The two pre-merge binary members are highlighted in magenta.</td>
-      <td width="50%">The merged remnant is highlighted in cyan.</td>
+      <td width="50%">The two members of the pre-merger binary are highlighted in magenta.</td>
+      <td width="50%">The merger remnant is highlighted in cyan.</td>
     </tr>
   </tbody>
 </table>
@@ -140,17 +140,17 @@ For a resolved exchange represented schematically as
 the converter attempts to identify:
 
 - the PRE binary $A+B$;
-- the incoming object $C$;
+- the interloper $C$ (labelled `incoming` in the panel);
 - the POST binary $A+C$; and
-- the outgoing object $B$.
+- the former binary member $B$ (labelled `outgoing` in the panel).
 
 The event menu moves to a lead-in frame, highlights the original binary in magenta and the interloper in red, and displays their trajectory segments. The detailed panel shows both fixed PRE and POST measurements at once.
 
 Several raw exchange diagnostics close in time can be grouped. If the group begins and ends with the same pair, the converter classifies it as `TRANSIENT EXCHANGE`, retains the temporary participant IDs, and does not invent net incoming or outgoing members. Exchange interactions and the statistical hardening of energetic binaries are discussed by [Heggie (1975)](https://doi.org/10.1093/mnras/173.3.729).
 
-## Merge records
+## Merger records
 
-A merge event is created only from an explicit parsed NBODY6 `COAL` record. The converter looks for both logged IDs in a complete PRE snapshot and exactly one surviving ID in a complete POST snapshot. Science Mode reports the logged event time, HDF5 continuity, progenitor and remnant masses, event location, sampled cluster-frame velocity change, and any later escape-log match.
+BH-VR lists a `MERGE` event when the converter reads an explicit `COAL` record in the NBODY6 log. The converter looks for both logged IDs in a complete PRE snapshot and exactly one surviving ID in a complete POST snapshot. Science Mode reports the logged event time, HDF5 continuity, progenitor and remnant masses, event location, sampled cluster-frame velocity change, and any later escape-log match.
 
 The sampled velocity difference between the selected PRE and POST snapshots is explicitly **not** interpreted as a gravitational-wave recoil kick. Likewise, a later ID-matched escape record does not establish that the merger caused the escape.
 
@@ -216,7 +216,7 @@ The converter records both prompt and later escape matches:
 - A later match searches all parsed records after the event through the end of the available logs.
 - Outgoing objects are matched by ID.
 - Binary escape requires the exact final pair in the same escape record.
-- Merge-remnant escape is matched by the surviving/remnant ID.
+- The converter matches the merger remnant to an escape record using the surviving ID.
 
 An ID match reports temporal association only. It does not prove that the selected interaction caused the later escape.
 

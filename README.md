@@ -2,7 +2,7 @@
 
 BH-VR is a virtual reality app for exploring black-hole dynamics in globular cluster simulations on a Meta Quest headset. Watch the black-hole population evolve, revisit individual encounters and mergers in 3D, and inspect the simulation data behind each event. See [Kawashima, McNeill & Lee (2026)](https://arxiv.org/abs/2611.37586) for the scientific background.
 
-The [released APK](https://github.com/gkawa08/BH-VR/releases) includes a sample dataset ready to explore after installation.
+The [BH-VR app](https://github.com/gkawa08/BH-VR/releases/latest) comes with a sample simulation you can explore as soon as you install it.
 
 ## Contents
 
@@ -23,23 +23,23 @@ The [released APK](https://github.com/gkawa08/BH-VR/releases) includes a sample 
 | What to explore | What to look for |
 | --- | --- |
 | **Black holes in the cluster** | Play the simulation snapshots to see where black holes of different masses are located and how they move through the cluster. |
-| **Three-body encounters** | Select an `EXCHANGE` event to follow the original binary and an incoming black hole before and after a change of companion. A `TRANSIENT EXCHANGE` entry shows an encounter whose grouped records return to the original pair. |
-| **Binary black-hole mergers** | Select a `MERGE` event to inspect the two black holes before a recorded merger and the remnant afterward. |
+| **Binary–single encounters** | A single black hole, called the **interloper**, encounters a binary. In an `EXCHANGE`, the interloper replaces one member of the binary. In a `TRANSIENT EXCHANGE`, the original pair ends up together again. |
+| **Binary black hole mergers** | Select `MERGE` to see the two black holes before the merger and the merger remnant afterwards. |
 
 BH-VR uses stored simulation snapshots for black-hole positions and velocities and NBODY6 output logs for event times. The [Science Mode guide](docs/science-mode.md) explains how to interpret the data and graphics.
 
-![Workflow from APK download and tutorial to exploring cluster dynamics, exchanges, and mergers](docs/images/workflow-overview.png)
+![Workflow from app download and tutorial to exploring cluster dynamics, exchanges, and mergers](docs/images/workflow-overview.png)
 
 ## Quick Play
 
-1. Download the APK from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases).
-2. Install the APK on your Meta Quest using the [installation guide](docs/installation.md).
+1. Download the BH-VR app (the file ending in `.apk`) from [GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest).
+2. Install the app on your Meta Quest using the [installation guide](docs/installation.md).
 3. Open **BH-VR** from **Unknown Sources**. Choose **EN** or **JP** and select **Start Exploring** at the end of the tutorial.
 4. Press **Play** to see the black holes move. The bundled sample loads automatically when no custom dataset is installed.
 
 ## Basic controls
 
-For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and press **Play**. Watch the red black hole approach the magenta pair. Pause and use **&lt; / &gt;** to compare individual snapshots around the encounter.
+For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and press **Play**. Watch the red interloper approach the two magenta members of the binary. Pause and use **&lt; / &gt;** to compare individual snapshots around the encounter.
 
 ### Controller and panel
 
@@ -76,8 +76,8 @@ For a first encounter, open **Select Event...**, choose an **EXCHANGE**, and pre
 | --- | --- |
 | **Black** | Any black hole when no event is selected. |
 | **Magenta** | A member of the original binary in an exchange or a pre-merger pair. |
-| **Red** | The incoming black hole in an `EXCHANGE` or a temporary participant in a `TRANSIENT EXCHANGE`. |
-| **Cyan** | The remnant after a `MERGE` event. |
+| **Red** | The interloper in an `EXCHANGE` or any temporary interloper in a `TRANSIENT EXCHANGE`. |
+| **Cyan** | The merger remnant after a `MERGE` event. |
 | **Orange** | A member of the original pair in a `TRANSIENT EXCHANGE`. |
 
 Selecting an event can bring you closer to the participants and move the panel with you. The first selection can also reduce the sphere size. The trajectory lines show smoothed paths around the selected event.
@@ -86,7 +86,7 @@ Other black holes are dimmed while an event is selected. If you hide the panel, 
 
 ## Installation and useful tools
 
-Set up the headset and install the released APK from Windows or macOS. The guide covers USB permissions, file transfer with Windows File Explorer or OpenMTP, installation with ADB or SideQuest, troubleshooting, and how to return to the bundled sample after using custom data.
+Follow the steps for Windows or macOS to connect your headset, install BH-VR and launch the sample. The guide also covers USB permissions, troubleshooting and how to return to the sample after loading your own data.
 
 [Read the installation guide](docs/installation.md)
 
@@ -106,7 +106,7 @@ Launch BH-VR once to create `files/NBODY_data/` on Quest. Use the converter’s 
 
 ## Unity development
 
-Open this repository in Unity **6000.0.57f1** with Android Build Support to edit the scene, controls, or visualisation and build your own APK. The development guide covers the Unity version and Android setup, the main scripts, Quest builds, and a checklist for verifying a clean setup.
+Open this repository in Unity **6000.0.57f1** with Android Build Support to edit the scene, controls, or visualisation and build your own version of the app. The development guide covers the Unity version and Android setup, the main scripts, Quest builds, and a checklist for verifying a clean setup.
 
 [Read the Unity development guide](docs/development.md)
 
