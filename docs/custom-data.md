@@ -2,23 +2,23 @@
 
 [Back to the README](../README.md) · [Installation](installation.md) · [Unity development](development.md) · [Science Mode](science-mode.md)
 
-Download [`nbody_bh_data.py` from GitHub Releases](https://github.com/gkawa08/BH-VR/releases/latest). The converter reads your simulation files and creates a separate folder for BH-VR.
+Download `nbody_bh_data.py` from the [same release](https://github.com/gkawa08/BH-VR/releases/latest) as your app. The script converts one simulation into a dataset you can transfer to Quest.
 
 ## 1. Locate your simulation files
 
-Use snapshots and logs from the **same run**. For example, if your files are `NBODY6/snapdata.hdf5` and `NBODY6/outputs/0_output/output.dat`, enter these paths when prompted.
+Use snapshots and event logs from **the same run**. For example, if your first log is `NBODY6/outputs/0_output/output.dat`, select the folder above `0_output`.
 
-| Prompt | Example | What to select |
+| Prompt | Example | What to enter |
 |---|---|---|
-| Snapshot directory or HDF5 file | `NBODY6/snapdata.hdf5` | The file itself or its parent folder |
+| Snapshot directory or HDF5 file | `NBODY6/snapdata.hdf5` | The file or its parent folder |
 | Event log directory | `NBODY6/outputs` | The folder containing `0_output`, `1_output`, etc. |
-| Dataset folder | `MyCluster` | A new output folder. Its name appears on the Quest panel. |
+| Dataset folder | `MyCluster` | A new output folder. Its name appears in BH-VR. |
 
-Relative paths start in the folder containing the script. Each input defaults independently to that folder (`.`). You can also enter absolute paths.
+Relative paths start in the script’s folder. Both input paths default to that folder independently. The output defaults to `NBODY_data`. Use ASCII letters, digits, underscores or hyphens for the folder name.
 
 ## 2. Run the converter
 
-Open a terminal in the folder containing the script. With Python 3 installed, run the commands for your computer.
+Install Python 3 and open a terminal in the folder containing the script.
 
 **macOS**
 
@@ -37,138 +37,40 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe nbody_bh_data.py
 ```
 
-1. Enter the three paths above, substituting your own.
-2. Choose **Y** to create the dataset or **N** to check the input format only.
-3. Review the HDF5 file and log list. At **Are these files correct?**, type **y** to proceed. Pressing Enter cancels.
-4. When **Ready** appears, check the snapshot, black hole and event counts. If detailed records are missing, see `nbody_pipeline_report.json`.
+1. Enter the three paths and choose **Y** to create the dataset or **N** to check the inputs only.
+2. Review the filenames. At **Are these files correct?**, type **y**. Pressing Enter cancels.
+3. Check the printed mass, length, velocity and time conversions against your simulation. If the log lacks `PHYSICAL SCALING`, the script can fall back to defaults.
+4. At **Ready**, check the snapshot, black hole and event counts. See `nbody_pipeline_report.json` for warnings and missing measurements.
 
-If the output folder already exists, the converter asks before backing it up and replacing it. Your simulation files are unchanged.
+The script asks before replacing an existing dataset and keeps a backup. Run `python nbody_bh_data.py --help` for all options, including `--check-only` and `--no-transfer`. In PowerShell, use `.\.venv\Scripts\python.exe` in place of `python`.
 
 ## 3. Transfer the dataset to Quest
 
-Launch BH-VR once, then close it. The app creates this folder on the headset:
+Launch BH-VR once and close it. This creates the following folder on Quest.
 
 ```text
 /sdcard/Android/data/com.kawashima.bhvisualizer/files/NBODY_data/
 ```
 
-At **Transfer this dataset folder to Quest?**, choose one of these options.
+At **Transfer this dataset folder to Quest?**, choose one method.
 
-| Choice | What to do |
-|---|---|
-| **Y** — automatic transfer | Connect your Quest and [authorize USB debugging](installation.md#install-with-adb). The converter looks for ADB on PATH, in Android SDK locations and in Unity Hub installations on macOS. It asks before backing up and replacing an existing dataset. |
-| **N** — manual transfer | In SideQuest, move any previous dataset aside. Copy `manifest.json` and the four CSV files directly into `NBODY_data/`. Keep `nbody_pipeline_report.json` on your computer. |
+- **Y — automatic.** Connect the headset and [authorize USB debugging](installation.md#install-with-adb). The script uses ADB and asks before backing up and replacing existing data.
+- **N — manual.** In SideQuest, move any previous data to a backup location. Copy `manifest.json`, `bh_history.csv`, `bh_events.csv`, `science_events.csv` and `science_cluster_dynamics.csv` directly into `NBODY_data/`. Keep the report on your computer.
 
-The folder on Quest stays named **NBODY_data**. For the example above, restart BH-VR and check that the panel shows **Data: MyCluster**.
+Restart BH-VR. For the example above, the panel should show **Data: MyCluster**. The folder on Quest stays named `NBODY_data`.
 
-### Retry a transfer
-
-If conversion succeeded but transfer failed, reuse the local folder. Run this command with the same Python interpreter as in step 2.
+If transfer fails, check `adb devices` and retry without converting again.
 
 ```bash
 python nbody_bh_data.py --transfer-only --output-dir MyCluster
 ```
 
-On Windows, replace `python` with `.\.venv\Scripts\python.exe` if you used the PowerShell setup above.
+If an older simulation still loads after you remove the dataset, check for legacy data in `files/datasets/` or directly under `files/`.
 
 ## Input format
 
-- **Snapshots:** `snapdata.hdf5`. The converter also recognizes `snapsdata.hdf5`. For another filename, enter its full path or use `--hdf5`.
-- **Event logs:** select the parent directory containing `0_output/output.dat`, `1_output/output.dat`, and any further `*_output/output.dat` files. The converter reads those files in numeric order. If there are no such files, it reads `*_output.dat` files in the selected directory, or falls back to a single `output.dat`. It uses the first matching layout to avoid reading duplicate copies of the logs.
+- **Snapshots.** The script looks for `snapdata.hdf5` or `snapsdata.hdf5`. For another filename, enter the file path. Each `snap_*` group needs a single time `t` and equal-length arrays `id`, `m`, `kw`, `x`, `y`, `z`, `vx`, `vy` and `vz`. A valid `N` limits physical particles to rows `0:N`.
+- **Particle selection.** Use positive integer IDs and finite positions and velocities. The default black hole type is `kw = 14`. Cluster statistics use stellar types 0–15 and positive masses. **The converter filters out masses above 1 (within numerical tolerance) before applying the mass conversion.** If your file already uses solar masses, `--mass-conv 1` cannot recover excluded particles.
+- **Logs.** The script reads `*_output/output.dat` in numeric order. If absent, it tries `*_output.dat`, then `output.dat`. Only the first matching layout is used.
 
-The converter validates that the HDF5 file contains `snap_*` groups. Each snapshot group must provide `id`, `m`, `kw`, `x`, `y`, `z`, `vx`, `vy`, `vz`, and a scalar `t`. If a valid `N` value is present, rows `0:N` are treated as physical particles; otherwise the array length is used.
-
-By default, the converter selects `kw == 14` as black holes. Use `--bh-type` only if the stellar-type convention in your data is different.
-
-## Generated files
-
-| File | Purpose |
-|---|---|
-| `manifest.json` | Dataset format version, filenames, units, source filename, counts, and warnings. |
-| `bh_history.csv` | Black-hole time, ID, mass, velocity, position, and representation. |
-| `bh_events.csv` | Parsed merger, escape-log, net exchange, and transient-exchange records. The Unity event menu currently displays only merger and exchange-family records. |
-| `science_events.csv` | Resolved exchange, transient-exchange, and merger measurements used by Science Mode. |
-| `science_cluster_dynamics.csv` | Snapshot time, tidal radius, half-mass radius, centre, centre velocity, RMS speed, dispersion, and quality fields. |
-| `nbody_pipeline_report.json` | Local conversion diagnostics. The automatic Quest transfer sends the manifest and the CSV files it lists. |
-
-The current Unity loader accepts dataset format version `1` with these exact units:
-
-| Quantity | Manifest value |
-|---|---|
-| Time | `Myr` |
-| Length | `pc` |
-| Mass | `M_sun` |
-| Velocity | `km/s` |
-
-Check the scaling factors, warnings and skipped records in `nbody_pipeline_report.json`. An event can appear in BH-VR even when detailed Science Mode measurements are unavailable.
-
-## Optional command-line settings
-
-You can also supply paths and conversion settings as command-line options. This remains a guided operation: the current script still asks you to confirm the input-file list.
-
-For example, to build locally without the transfer prompt, run this command in a Bash shell:
-
-```bash
-python nbody_bh_data.py \
-  --data-dir NBODY6 \
-  --log-dir NBODY6/outputs \
-  --output-dir MyCluster \
-  --no-transfer
-```
-
-Relative input and output paths are resolved relative to the directory containing `nbody_bh_data.py`. The output folder's basename may contain letters, numbers, underscores, and hyphens. It must not contain the input directory.
-
-Useful options are:
-
-| Option | Purpose |
-|---|---|
-| `--data-dir PATH` | Select the HDF5 file or its containing directory. |
-| `--log-dir DIR` | Select the parent of the `*_output` folders or the directory containing flat `.dat` logs. Its default is the script directory, including when `--data-dir` points elsewhere. |
-| `--output-dir DIR` | Name the generated dataset folder. |
-| `--hdf5 FILE` | Select a particular HDF5 filename inside `--data-dir`. Without it, the script looks for `snapdata.hdf5` and then `snapsdata.hdf5`. |
-| `--check-only` | Validate the HDF5 structure and parse the logs without writing or transferring a dataset. |
-| `--no-transfer` | Build locally without offering the ADB transfer step. |
-| `--transfer-only` | Transfer an existing dataset folder selected with `--output-dir`. The default folder is `NBODY_data`. |
-| `--force` | Skip the local dataset-replacement confirmation; the previous folder is still retained as a timestamped backup. The input-file confirmation still applies. |
-| `--max-time-myr VALUE` | Include only snapshots and parsed log records at or before this physical time. |
-| `--workers N` | Set the number of snapshot-processing worker processes. The automatic default is at most four. |
-| `--bh-type N` | Select the stellar type to export; the default is `14`. |
-| `--mass-conv VALUE` | Override the detected mass conversion to solar masses. |
-| `--length-conv VALUE` | Override the detected length conversion to parsecs. |
-| `--velocity-conv VALUE` | Override the detected velocity conversion to kilometres per second. |
-| `--time-conv VALUE` | Override the detected time conversion to Myr. |
-| `--science-search-window VALUE` | Set the maximum PRE/POST event-search window in Myr; the default is `50`. |
-| `--exchange-group-tolerance VALUE` | Set the time tolerance used to group exchange diagnostics; the default is `0.001` Myr. |
-| `--composite-mass-tolerance VALUE` | Set the relative mass tolerance for conservative KS/CHAIN proxy reconstruction; the default is `0.02`. |
-| `--package-name NAME` | Override the Android package used for ADB transfer; the default is `com.kawashima.bhvisualizer`. |
-
-The script first searches the output logs for a `PHYSICAL SCALING` record. If none is found and no conversion overrides are supplied, it uses the fallback values defined in the script and reports `defaults` as the scaling source. Always check the printed scaling and the generated report before using the result scientifically.
-
-## Dataset selection and fallback
-
-At startup, the application:
-
-1. Checks for a custom dataset directly in `files/NBODY_data/`.
-2. Checks the legacy `files/datasets/` directory, where the first eligible subfolder in sorted path order is selected.
-3. Checks for the older root-level CSV layout under `files/`.
-4. Loads the bundled `StreamingAssets/NBODYVR_Data/` sample if no external dataset is selected.
-
-An invalid manifest in the selected dataset produces an on-screen error.
-
-## Troubleshooting
-
-| Message or symptom | What to check |
-|---|---|
-| `Input path check failed` | Check the `Snapshot` and `Event logs` lines separately. Correct each path marked `ERROR`. |
-| `No event logs were found` | Point `--log-dir` to the parent containing `*_output/output.dat`, `*_output.dat`, or `output.dat`. Select the snapshot directory separately. |
-| `No snapdata.hdf5 or snapsdata.hdf5 found` | Supply the expected filename or use `--hdf5`. |
-| `No snap_* snapshots were found` | Check the HDF5 group layout. |
-| `missing datasets` or `inconsistent particle array sizes` | Compare the snapshot structure with the required fields listed above. |
-| `No BH records found` | Check `kw`, `--bh-type`, masses, and the HDF5 format. |
-| `Unsupported dataset format` | Regenerate the dataset with the converter shipped with this application version. |
-| `Unsupported dataset units` | Use the units written by the current converter. |
-| `adb was not found` | Install Android Platform Tools or copy the dataset files with SideQuest. |
-| An `_uploading` folder remains | Move it aside with SideQuest before retrying; the converter will not overwrite an unfinished upload. |
-| Science button is disabled | Confirm that `science_events.csv` or `science_cluster_dynamics.csv` contains readable records and that the manifest names them correctly. |
-
-For the origin, definitions, and limitations of the generated measurements, see the [Science Mode guide](science-mode.md).
+See [Science Mode](science-mode.md) for the meaning and limitations of the measurements.
