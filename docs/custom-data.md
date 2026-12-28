@@ -6,15 +6,7 @@ Download `nbody_bh_data.py` from the [same release](https://github.com/gkawa08/B
 
 ## 1. Locate your simulation files
 
-Use snapshots and event logs from **the same run**. For example, if your first log is `NBODY6/outputs/0_output/output.dat`, select the folder above `0_output`.
-
-| Prompt | Example | What to enter |
-|---|---|---|
-| Snapshot directory or HDF5 file | `NBODY6/snapdata.hdf5` | The file or its parent folder |
-| Event log directory | `NBODY6/outputs` | The folder containing `0_output`, `1_output`, etc. |
-| Dataset folder | `MyCluster` | A new output folder. Its name appears in BH-VR. |
-
-Relative paths start in the script’s folder. Both input paths default to that folder independently. The output defaults to `NBODY_data`. Use ASCII letters, digits, underscores or hyphens for the folder name.
+Use snapshots and event logs from **the same run**. The example below assumes the script’s folder contains `NBODY6/snapdata.hdf5` and `NBODY6/outputs/0_output/output.dat`. For the event logs, enter the parent folder `NBODY6/outputs` so the script can also find `1_output`, `2_output`, and so on.
 
 ## 2. Run the converter
 
@@ -37,12 +29,38 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe nbody_bh_data.py
 ```
 
-1. Enter the three paths and choose **Y** to create the dataset or **N** to check the inputs only.
-2. Review the filenames. At **Are these files correct?**, type **y**. Pressing Enter cancels.
-3. Check the printed mass, length, velocity and time conversions against your simulation. If the log lacks `PHYSICAL SCALING`, the script can fall back to defaults.
-4. At **Ready**, check the snapshot, black hole and event counts. See `nbody_pipeline_report.json` for warnings and missing measurements.
+### Answer the prompts
 
-The script asks before replacing an existing dataset and keeps a backup. Run `python nbody_bh_data.py --help` for all options, including `--check-only` and `--no-transfer`. In PowerShell, use `.\.venv\Scripts\python.exe` in place of `python`.
+Type your own paths after each prompt and press **Enter**. The example creates a dataset named `MyCluster`. Choose **N** to check the input format only.
+
+```text
+Enter snapshot directory or HDF5 file [default: .]: NBODY6/snapdata.hdf5
+Enter event log directory (containing *_output folders or .dat logs) [default: .]: NBODY6/outputs
+Dataset folder [default: NBODY_data]: MyCluster
+
+Choose what to do:
+  [Y] Create the visualization dataset
+  [N] Check the input data format only
+Enter Y or N [default: Y]: Y
+```
+
+Relative paths start in the script’s folder. Pressing **Enter** accepts the default shown in brackets. Use ASCII letters, digits, underscores or hyphens for the dataset name.
+
+Review the HDF5 file, output folder and list of logs. Type **y** only if they are correct. Pressing **Enter** here cancels the run.
+
+```text
+Are these files correct? (y/n) [default: n]: y
+```
+
+Check the printed units and scaling factors against your simulation. If the log lacks `PHYSICAL SCALING`, the script can fall back to defaults. If the local dataset folder already exists, type **y** to back it up and replace it, or press **Enter** to cancel.
+
+```text
+Dataset folder exists. Keep a backup and replace? (y/n) [default: n]:
+```
+
+At **Ready**, check the snapshot, black hole and event counts. See `nbody_pipeline_report.json` for warnings and missing measurements.
+
+Run `python nbody_bh_data.py --help` for all options, including `--check-only` and `--no-transfer`. In PowerShell, use `.\.venv\Scripts\python.exe` in place of `python`.
 
 ## 3. Transfer the dataset to Quest
 
@@ -52,10 +70,20 @@ Launch BH-VR once and close it. This creates the following folder on Quest.
 /sdcard/Android/data/com.kawashima.bhvisualizer/files/NBODY_data/
 ```
 
-At **Transfer this dataset folder to Quest?**, choose one method.
+After conversion, the script offers to transfer the dataset. This example uses ADB.
 
-- **Y — automatic.** Connect the headset and [authorize USB debugging](installation.md#install-with-adb). The script uses ADB and asks before backing up and replacing existing data.
+```text
+Transfer this dataset folder to Quest? (y/n) [default: y]: y
+```
+
+- **Y — automatic.** Connect the headset and [authorize USB debugging](installation.md#install-with-adb) before answering **y**.
 - **N — manual.** In SideQuest, move any previous data to a backup location. Copy `manifest.json`, `bh_history.csv`, `bh_events.csv`, `science_events.csv` and `science_cluster_dynamics.csv` directly into `NBODY_data/`. Keep the report on your computer.
+
+If the Quest folder already contains data, automatic transfer asks for confirmation. Type **y** to keep a backup and replace the dataset, or press **Enter** to cancel the transfer.
+
+```text
+Quest dataset already exists. Keep a backup and replace? (y/n) [default: n]:
+```
 
 Restart BH-VR. For the example above, the panel should show **Data: MyCluster**. The folder on Quest stays named `NBODY_data`.
 
