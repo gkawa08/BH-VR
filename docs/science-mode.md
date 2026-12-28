@@ -44,7 +44,7 @@ r_{\mathrm{peri}}=a(1-e),\qquad
 \Delta |E_b|=|E_{b,\mathrm{post}}|-|E_{b,\mathrm{pre}}|.
 ```
 
-The new companion is slightly heavier (14.56 versus 13.62 M☉), but the increase in orbital size dominates. The logged binding energy magnitude falls by **20%**. This is **softening**. The derived change is −388.5 M☉ (km/s)², so the positive-energy recoil model gives no prediction here.
+The new companion is slightly heavier (14.56 versus 13.62 M☉), but the increase in orbital size dominates. The logged binding energy magnitude falls by **20%**. This is **softening**.
 
 The panel uses logged energies for the fractional change when available. The [converter](../nbody_bh_data.py) also calculates energies from the snapshot masses and logged semimajor axes. These two estimates can differ slightly.
 
@@ -89,6 +89,8 @@ The model sums spherical shells at radii r<sub>i</sub> around the cluster centre
 
 **BH 165870 exceeds the model escape speed by 25%.** The model includes only cluster self-gravity and omits the external tidal field. The logs contain no matching `BH ESCAPE` record for this BH or the exact final pair through 1,000 Myr. Its escape therefore remains unconfirmed. The prompt search covers 100 N-body time units after the exchange. The longer search covers the remaining logs.
 
+<!-- Future Science Mode panel feature. Restore this section when the app displays recoil measurements and predictions.
+
 ### Three-body recoil model
 
 **CSV comparison.** Open [science_events.csv](../Assets/StreamingAssets/NBODYVR_Data/science_events.csv) and find `exchange_index` 2. The following comparison uses the final **three-body centre-of-mass frame**. The VR panel’s **Reference Comparisons** section reports cluster-frame speeds.
@@ -107,6 +109,8 @@ v_{\mathrm{out,pred}}=\sqrt{\frac{2\,\Delta |E_b|\,M_b}{m_{\mathrm{out}} M_{\mat
 | Outgoing BH | 19.99 km/s | 16.17 km/s | 0.809 |
 
 The lighter single BH moves about twice as fast as the binary. Both measured speeds reach about 81% of the prediction. The model neglects incoming kinetic energy and the cluster potential. The POST snapshot also samples the system 0.233 Myr after the encounter.
+
+-->
 
 ## 3. MERGE at 539.579 Myr — What survives the merger?
 
