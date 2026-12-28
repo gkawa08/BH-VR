@@ -47,13 +47,15 @@ If your Quest does not offer an installer, [use SideQuest](#1-prepare-the-headse
 
 Install [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Enable Developer Mode, connect the headset by USB and approve USB debugging.
 
-From the folder containing the downloaded file, run `adb devices`. Once the Quest appears as `device`, run the following command with your downloaded filename.
+From the folder containing the downloaded file, run `adb devices`. Once the Quest appears as `device`, use the command below.
+
+On Windows, replace `BH-VR_*.apk` with the exact filename you downloaded. On macOS, you can leave `*` in place if only one file matches `BH-VR_*.apk` in this folder.
 
 ```bash
-adb install BH-VR_v5.apk
+adb install BH-VR_*.apk
 ```
 
-To update an existing installation signed with the same key, use `adb install -r BH-VR_v5.apk`. [Launch BH-VR](#4-launch-and-try-the-sample) when the installation finishes.
+To update an existing installation signed with the same key, use `adb install -r BH-VR_*.apk`. [Launch BH-VR](#4-launch-and-try-the-sample) when the installation finishes.
 
 ## Return to the bundled sample
 
